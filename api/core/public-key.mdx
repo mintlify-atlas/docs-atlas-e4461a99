@@ -1,0 +1,340 @@
+---
+title: PublicKey API
+description: PublicKey interface and PublicKeyBytes implementation for Solana account addresses
+---
+
+## PublicKey Interface
+
+`software.sava.core.accounts.PublicKey`
+
+Represents a 32-byte Ed25519 public key used as a Solana account address.
+
+### Constants
+
+```java
+int PUBLIC_KEY_LENGTH = 32;
+int MAX_SEED_LENGTH = 32;
+int MAX_SEEDS = 16;
+PublicKey NONE = new PublicKeyBytes(new byte[PUBLIC_KEY_LENGTH]);
+```
+
+<ResponseField name="PUBLIC_KEY_LENGTH" type="int">
+  Standard length of a Solana public key (32 bytes)
+</ResponseField>
+
+<ResponseField name="MAX_SEED_LENGTH" type="int">
+  Maximum length of a seed for account derivation (32 bytes)
+</ResponseField>
+
+<ResponseField name="NONE" type="PublicKey">
+  Default public key (11111111111111111111111111111111)
+</ResponseField>
+
+### Factory Methods
+
+#### From Base58 String
+
+```java
+static PublicKey fromBase58Encoded(String base58)
+```
+
+<ParamField path="base58" type="String" required>
+  Base58-encoded public key string
+</ParamField>
+
+<ResponseField name="return" type="PublicKey">
+  Decoded PublicKey instance
+</ResponseField>
+
+```java
+static PublicKey fromBase58Encoded(char[] base58)
+static PublicKey fromBase58Encoded(char[] base58, int from, int len)
+```
+
+#### From Base64 String
+
+```java
+static PublicKey fromBase64Encoded(String base64)
+```
+
+<ParamField path="base64" type="String" required>
+  Base64-encoded public key string
+</ParamField>
+
+#### From Bytes
+
+```java
+static PublicKey createPubKey(byte[] publicKey)
+```
+
+<ParamField path="publicKey" type="byte[]" required>
+  32-byte public key array
+</ParamField>
+
+```java
+static PublicKey readPubKey(byte[] bytes, int offset)
+static PublicKey readPubKey(byte[] bytes)
+```
+
+<ParamField path="bytes" type="byte[]" required>
+  Byte array containing public key
+</ParamField>
+
+<ParamField path="offset" type="int">
+  Offset to start reading from (default: 0)
+</ParamField>
+
+### Conversion Methods
+
+```java
+byte[] toByteArray()
+```
+
+<ResponseField name="return" type="byte[]">
+  Reference to internal byte array (not copied)
+</ResponseField>
+
+```java
+byte[] copyByteArray()
+```
+
+<ResponseField name="return" type="byte[]">
+  New copy of the byte array
+</ResponseField>
+
+```java
+String toBase58()
+```
+
+<ResponseField name="return" type="String">
+  Base58-encoded string representation
+</ResponseField>
+
+```java
+String toBase64()
+```
+
+<ResponseField name="return" type="String">
+  Base64-encoded string representation
+</ResponseField>
+
+```java
+java.security.PublicKey toJavaPublicKey()
+```
+
+<ResponseField name="return" type="java.security.PublicKey">
+  Java security PublicKey for signature verification
+</ResponseField>
+
+### Serialization
+
+```java
+int write(byte[] out, int off)
+```
+
+<ParamField path="out" type="byte[]" required>
+  Destination byte array
+</ParamField>
+
+<ParamField path="off" type="int" required>
+  Offset in destination array
+</ParamField>
+
+<ResponseField name="return" type="int">
+  Number of bytes written (always 32)
+</ResponseField>
+
+```java
+int l()
+```
+
+<ResponseField name="return" type="int">
+  Length in bytes (always 32)
+</ResponseField>
+
+### Signature Verification
+
+```java
+boolean verifySignature(
+    byte[] msg,
+    int msgOffset,
+    int msgLength,
+    byte[] signature
+)
+```
+
+<ParamField path="msg" type="byte[]" required>
+  Message bytes that were signed
+</ParamField>
+
+<ParamField path="msgOffset" type="int" required>
+  Offset in message array
+</ParamField>
+
+<ParamField path="msgLength" type="int" required>
+  Length of message
+</ParamField>
+
+<ParamField path="signature" type="byte[]" required>
+  64-byte Ed25519 signature
+</ParamField>
+
+<ResponseField name="return" type="boolean">
+  True if signature is valid
+</ResponseField>
+
+```java
+boolean verifySignature(byte[] msg, byte[] signature)
+boolean verifySignature(String msg, byte[] signature)
+boolean verifySignature(String msg, String signature)
+```
+
+### Account Derivation
+
+#### Create Program Address
+
+```java
+static PublicKey createProgramAddress(
+    List<byte[]> seeds,
+    PublicKey programId
+)
+```
+
+<ParamField path="seeds" type="List<byte[]>" required>
+  List of seed byte arrays (max 16 seeds, each max 32 bytes)
+</ParamField>
+
+<ParamField path="programId" type="PublicKey" required>
+  Program ID for derivation
+</ParamField>
+
+<ResponseField name="return" type="PublicKey">
+  Derived program address, or null if on curve
+</ResponseField>
+
+#### Find Program Address
+
+```java
+static ProgramDerivedAddress findProgramAddress(
+    List<byte[]> seeds,
+    PublicKey programId
+)
+```
+
+<ParamField path="seeds" type="List<byte[]>" required>
+  List of seed byte arrays
+</ParamField>
+
+<ParamField path="programId" type="PublicKey" required>
+  Program ID for derivation
+</ParamField>
+
+<ResponseField name="return" type="ProgramDerivedAddress">
+  PDA with public key and nonce (255 down to 0)
+</ResponseField>
+
+#### Create With Seed
+
+```java
+static PublicKey createWithSeed(
+    PublicKey base,
+    String seed,
+    PublicKey programId
+)
+```
+
+<ParamField path="base" type="PublicKey" required>
+  Base public key
+</ParamField>
+
+<ParamField path="seed" type="String" required>
+  ASCII seed string (max 32 bytes)
+</ParamField>
+
+<ParamField path="programId" type="PublicKey" required>
+  Program ID for derivation
+</ParamField>
+
+<ResponseField name="return" type="PublicKey">
+  Derived account address
+</ResponseField>
+
+### Static Utilities
+
+```java
+static java.security.PublicKey toJavaPublicKey(byte[] publicKey)
+static java.security.PublicKey toJavaPublicKey(
+    byte[] publicKey,
+    int off,
+    int len
+)
+```
+
+```java
+static boolean verifySignature(
+    java.security.PublicKey publicKey,
+    byte[] msg,
+    byte[] signature
+)
+```
+
+```java
+static boolean verifySignature(
+    byte[] publicKey,
+    int publicKeyOffset,
+    byte[] msg,
+    int msgOffset,
+    int msgLength,
+    byte[] signature
+)
+```
+
+### Example Usage
+
+```java
+import software.sava.core.accounts.PublicKey;
+import java.util.List;
+
+// Create from base58
+var pubKey = PublicKey.fromBase58Encoded(
+    "11111111111111111111111111111111"
+);
+
+// Convert to different formats
+String base58 = pubKey.toBase58();
+String base64 = pubKey.toBase64();
+byte[] bytes = pubKey.toByteArray();
+
+// Verify signature
+boolean valid = pubKey.verifySignature(messageBytes, signatureBytes);
+
+// Find program derived address
+var seeds = List.of(
+    "metadata".getBytes(),
+    programId.toByteArray(),
+    mint.toByteArray()
+);
+var pda = PublicKey.findProgramAddress(seeds, programId);
+var derivedKey = pda.publicKey();
+var nonce = pda.nonce();
+
+// Create account with seed
+var derived = PublicKey.createWithSeed(
+    baseKey,
+    "my-seed",
+    programId
+);
+```
+
+## PublicKeyBytes Implementation
+
+`software.sava.core.accounts.PublicKeyBytes`
+
+Default implementation of the PublicKey interface backed by a byte array.
+
+### Features
+
+- Implements `Comparable<PublicKey>` for sorting
+- Efficient byte array storage
+- Cached hash code for performance
+- Immutable after construction

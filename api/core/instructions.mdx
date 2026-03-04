@@ -1,0 +1,493 @@
+---
+title: Instruction API
+description: Create and serialize Solana program instructions with account metadata
+---
+
+## Instruction Interface
+
+`software.sava.core.tx.Instruction`
+
+Represents a call to a Solana program with accounts and data.
+
+### Factory Methods
+
+#### With AccountMeta Program ID
+
+```java
+static Instruction createInstruction(
+    AccountMeta programId,
+    List<AccountMeta> keys,
+    byte[] data,
+    int offset,
+    int len
+)
+```
+
+<ParamField path="programId" type="AccountMeta" required>
+  Program ID as invoked account metadata
+</ParamField>
+
+<ParamField path="keys" type="List<AccountMeta>" required>
+  List of account metadata for instruction
+</ParamField>
+
+<ParamField path="data" type="byte[]" required>
+  Instruction data bytes
+</ParamField>
+
+<ParamField path="offset" type="int" required>
+  Offset in data array
+</ParamField>
+
+<ParamField path="len" type="int" required>
+  Length of data to use
+</ParamField>
+
+<ResponseField name="return" type="Instruction">
+  InstructionRecord instance
+</ResponseField>
+
+```java
+static Instruction createInstruction(
+    AccountMeta programId,
+    List<AccountMeta> keys,
+    byte[] data
+)
+```
+
+<ParamField path="data" type="byte[]" required>
+  Complete instruction data array
+</ParamField>
+
+```java
+static Instruction createInstruction(
+    AccountMeta programId,
+    List<AccountMeta> keys,
+    Discriminator discriminator
+)
+```
+
+<ParamField path="discriminator" type="Discriminator" required>
+  Program discriminator (instruction identifier)
+</ParamField>
+
+#### With PublicKey Program ID
+
+```java
+static Instruction createInstruction(
+    PublicKey programId,
+    List<AccountMeta> keys,
+    byte[] data,
+    int offset,
+    int len
+)
+```
+
+<ParamField path="programId" type="PublicKey" required>
+  Program ID public key
+</ParamField>
+
+```java
+static Instruction createInstruction(
+    PublicKey programId,
+    List<AccountMeta> keys,
+    byte[] data
+)
+```
+
+### Account Management
+
+#### Add Extra Accounts
+
+```java
+Instruction extraAccounts(List<AccountMeta> accounts)
+```
+
+<ParamField path="accounts" type="List<AccountMeta>" required>
+  Additional account metadata to add
+</ParamField>
+
+<ResponseField name="return" type="Instruction">
+  New instruction with added accounts
+</ResponseField>
+
+```java
+Instruction extraAccount(AccountMeta account)
+```
+
+<ParamField path="account" type="AccountMeta" required>
+  Single account to add
+</ParamField>
+
+```java
+Instruction extraAccounts(
+    Collection<PublicKey> accounts,
+    Function<PublicKey, AccountMeta> metaFactory
+)
+```
+
+<ParamField path="accounts" type="Collection<PublicKey>" required>
+  Collection of public keys
+</ParamField>
+
+<ParamField path="metaFactory" type="Function<PublicKey, AccountMeta>" required>
+  Function to convert PublicKey to AccountMeta
+</ParamField>
+
+```java
+Instruction extraAccount(
+    PublicKey account,
+    Function<PublicKey, AccountMeta> metaFactory
+)
+```
+
+#### Merge Accounts
+
+```java
+int mergeAccounts(Map<PublicKey, AccountMeta> accounts)
+```
+
+<ParamField path="accounts" type="Map<PublicKey, AccountMeta>" required>
+  Map to merge accounts into
+</ParamField>
+
+<ResponseField name="return" type="int">
+  Number of accounts merged
+</ResponseField>
+
+### Serialization
+
+```java
+int serializedLength()
+```
+
+<ResponseField name="return" type="int">
+  Length of serialized instruction in bytes
+</ResponseField>
+
+```java
+int serialize(
+    byte[] out,
+    int i,
+    AccountIndexLookupTableEntry[] accountIndexLookupTable
+)
+```
+
+<ParamField path="out" type="byte[]" required>
+  Destination byte array
+</ParamField>
+
+<ParamField path="i" type="int" required>
+  Starting index in output array
+</ParamField>
+
+<ParamField path="accountIndexLookupTable" type="AccountIndexLookupTableEntry[]" required>
+  Account index lookup table
+</ParamField>
+
+<ResponseField name="return" type="int">
+  New index after serialization
+</ResponseField>
+
+```java
+int serialize(
+    byte[] out,
+    int i,
+    Map<PublicKey, Integer> accountIndexLookupTable
+)
+```
+
+<ParamField path="accountIndexLookupTable" type="Map<PublicKey, Integer>" required>
+  Map of public keys to account indices
+</ParamField>
+
+### Properties
+
+```java
+AccountMeta programId()
+```
+
+<ResponseField name="return" type="AccountMeta">
+  Program ID account metadata
+</ResponseField>
+
+```java
+List<AccountMeta> accounts()
+```
+
+<ResponseField name="return" type="List<AccountMeta>">
+  List of account metadata for this instruction
+</ResponseField>
+
+```java
+byte[] data()
+```
+
+<ResponseField name="return" type="byte[]">
+  Instruction data bytes (reference, not copy)
+</ResponseField>
+
+```java
+byte[] copyData()
+```
+
+<ResponseField name="return" type="byte[]">
+  Copy of instruction data
+</ResponseField>
+
+```java
+int offset()
+```
+
+<ResponseField name="return" type="int">
+  Offset in data array
+</ResponseField>
+
+```java
+int len()
+```
+
+<ResponseField name="return" type="int">
+  Length of data in bytes
+</ResponseField>
+
+### Discriminator Methods
+
+```java
+int[] discriminator(int len)
+```
+
+<ParamField path="len" type="int" required>
+  Number of bytes to read as discriminator
+</ParamField>
+
+<ResponseField name="return" type="int[]">
+  Discriminator bytes as int array
+</ResponseField>
+
+```java
+Discriminator wrapDiscriminator(int len)
+```
+
+<ParamField path="len" type="int" required>
+  Discriminator length
+</ParamField>
+
+<ResponseField name="return" type="Discriminator">
+  Discriminator wrapper
+</ResponseField>
+
+```java
+boolean beginsWith(byte[] data)
+```
+
+<ParamField path="data" type="byte[]" required>
+  Byte pattern to check
+</ParamField>
+
+<ResponseField name="return" type="boolean">
+  True if instruction data begins with specified bytes
+</ResponseField>
+
+### Example Usage
+
+#### Create Basic Instruction
+
+```java
+import software.sava.core.tx.Instruction;
+import software.sava.core.accounts.PublicKey;
+import software.sava.core.accounts.meta.AccountMeta;
+import java.util.List;
+import java.nio.ByteBuffer;
+
+// Define program ID
+var programId = PublicKey.fromBase58Encoded(
+    "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+);
+
+// Create account metadata
+var accounts = List.of(
+    AccountMeta.createWrite(tokenAccount),
+    AccountMeta.createRead(mint),
+    AccountMeta.createSigner(authority)
+);
+
+// Create instruction data
+var data = ByteBuffer.allocate(9)
+    .put((byte) 7) // Transfer discriminator
+    .putLong(1000000000L) // Amount
+    .array();
+
+// Create instruction
+var instruction = Instruction.createInstruction(
+    programId,
+    accounts,
+    data
+);
+```
+
+#### System Transfer
+
+```java
+import software.sava.core.accounts.SolanaAccounts;
+import java.nio.ByteBuffer;
+
+// Create transfer instruction
+var systemProgram = SolanaAccounts.MAIN_NET.systemProgram();
+
+var accounts = List.of(
+    AccountMeta.createWriteSigner(fromPubKey),
+    AccountMeta.createWrite(toPubKey)
+);
+
+var data = ByteBuffer.allocate(12)
+    .putInt(2) // Transfer discriminator
+    .putLong(1_000_000_000L) // 1 SOL in lamports
+    .array();
+
+var transferIx = Instruction.createInstruction(
+    systemProgram,
+    accounts,
+    data
+);
+```
+
+#### Add Extra Accounts
+
+```java
+// Create base instruction
+var ix = Instruction.createInstruction(
+    programId,
+    baseAccounts,
+    data
+);
+
+// Add remaining accounts
+var extraAccounts = List.of(
+    AccountMeta.createRead(account1),
+    AccountMeta.createRead(account2),
+    AccountMeta.createRead(account3)
+);
+
+var completeIx = ix.extraAccounts(extraAccounts);
+```
+
+#### Dynamic Account Addition
+
+```java
+import software.sava.core.accounts.meta.AccountMeta;
+
+// Add accounts from public keys
+var publicKeys = List.of(pubKey1, pubKey2, pubKey3);
+
+var ix = baseInstruction.extraAccounts(
+    publicKeys,
+    AccountMeta::createRead // Convert to read-only accounts
+);
+
+// Or use different metadata
+var writableIx = baseInstruction.extraAccounts(
+    publicKeys,
+    AccountMeta::createWrite
+);
+```
+
+#### Check Instruction Type
+
+```java
+// Check if instruction is a transfer
+byte[] transferDiscriminator = new byte[]{2, 0, 0, 0};
+
+if (instruction.beginsWith(transferDiscriminator)) {
+    System.out.println("This is a transfer instruction");
+}
+
+// Get discriminator
+int[] disc = instruction.discriminator(8);
+```
+
+#### Serialize Instruction
+
+```java
+import java.util.HashMap;
+
+// Create account index map
+var accountIndexes = new HashMap<PublicKey, Integer>();
+accountIndexes.put(programId, 0);
+accountIndexes.put(account1, 1);
+accountIndexes.put(account2, 2);
+
+// Serialize
+byte[] output = new byte[instruction.serializedLength()];
+instruction.serialize(output, 0, accountIndexes);
+```
+
+### Instruction Data Format
+
+Solana instructions typically follow this format:
+
+```
++-------------------+
+| Discriminator     | 1-8 bytes (identifies instruction)
++-------------------+
+| Parameter 1       | Variable size
++-------------------+
+| Parameter 2       | Variable size
++-------------------+
+| ...               |
++-------------------+
+```
+
+#### Common Discriminator Patterns
+
+**Anchor Programs**: 8-byte SHA-256 hash of `"namespace:instruction_name"`
+
+```java
+var discriminator = Hash.sha256(
+    "global:transfer".getBytes()
+);
+var anchorDiscriminator = Arrays.copyOf(discriminator, 8);
+```
+
+**Native Programs**: Simple integer discriminator
+
+```java
+var data = ByteBuffer.allocate(4)
+    .putInt(2) // System program transfer = 2
+    .array();
+```
+
+### Account Metadata
+
+Account metadata specifies how each account is used:
+
+```java
+import software.sava.core.accounts.meta.AccountMeta;
+
+// Read-only
+var readOnly = AccountMeta.createRead(publicKey);
+
+// Writable
+var writable = AccountMeta.createWrite(publicKey);
+
+// Signer (read-only)
+var signer = AccountMeta.createSigner(publicKey);
+
+// Signer and writable
+var signerWrite = AccountMeta.createWriteSigner(publicKey);
+
+// Invoked program
+var program = AccountMeta.createInvoked(programId);
+
+// Fee payer
+var feePayer = AccountMeta.createFeePayer(feePayerKey);
+```
+
+### Best Practices
+
+- Use `extraAccounts()` for remaining accounts patterns
+- Validate instruction data length before creation
+- Use discriminators to identify instruction types
+- Keep instruction data serialization consistent
+- Document discriminator values for your programs
+- Order accounts consistently (signers first, then writable, then read-only)

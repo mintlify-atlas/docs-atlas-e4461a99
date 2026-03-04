@@ -1,0 +1,534 @@
+---
+title: 'SolanaRpcClient Interface'
+description: 'Main RPC client interface with all Solana JSON-RPC methods'
+---
+
+The `SolanaRpcClient` interface defines the complete API for interacting with Solana's JSON-RPC endpoints. It provides type-safe, async methods for querying accounts, transactions, blocks, and network state.
+
+## Interface Definition
+
+**Package**: `software.sava.rpc.json.http.client`
+
+**File**: `SolanaRpcClient.java:35`
+
+```java
+public interface SolanaRpcClient
+```
+
+## Constants
+
+The interface defines important rate limit constants:
+
+<ParamField path="MAX_MULTIPLE_ACCOUNTS" type="int" default="100">
+  Maximum number of accounts that can be requested in a single `getMultipleAccounts()` call
+</ParamField>
+
+<ParamField path="MAX_GET_SIGNATURES" type="int" default="1000">
+  Maximum number of signatures that can be requested in `getSignaturesForAddress()`
+</ParamField>
+
+<ParamField path="MAX_SIG_STATUS" type="int" default="256">
+  Maximum number of signatures for `getSignatureStatuses()`
+</ParamField>
+
+Defined in `SolanaRpcClient.java:37-39`.
+
+## Factory Methods
+
+### build()
+
+Create a new builder for configuring the RPC client.
+
+```java
+static SolanaRpcClientBuilder build()
+```
+
+**Returns**: `SolanaRpcClientBuilder` instance
+
+**Example**:
+```java
+var client = SolanaRpcClient.build()
+    .endpoint(URI.create("https://api.mainnet-beta.solana.com"))
+    .defaultCommitment(Commitment.CONFIRMED)
+    .requestTimeout(Duration.ofSeconds(10))
+    .createClient();
+```
+
+See `SolanaRpcClient.java:41-43`.
+
+### createClient()
+
+Static factory methods for creating clients with various configurations.
+
+```java
+static SolanaRpcClient createClient(
+    URI endpoint,
+    HttpClient httpClient,
+    Duration requestTimeout,
+    UnaryOperator<HttpRequest.Builder> extendRequest,
+    Predicate<HttpResponse<byte[]>> applyResponse,
+    Commitment defaultCommitment
+)
+```
+
+Multiple overloaded versions available with sensible defaults. See `SolanaRpcClient.java:45-82`.
+
+## Core Properties
+
+### endpoint()
+
+Get the RPC endpoint URI.
+
+```java
+URI endpoint()
+```
+
+### httpClient()
+
+Get the underlying HTTP client.
+
+```java
+HttpClient httpClient()
+```
+
+### defaultCommitment()
+
+Get the default commitment level for requests.
+
+```java
+Commitment defaultCommitment()
+```
+
+## Account Methods
+
+### getAccountInfo()
+
+Fetch account information with optional custom deserialization.
+
+```java
+<T> CompletableFuture<AccountInfo<T>> getAccountInfo(
+    PublicKey account,
+    BiFunction<PublicKey, byte[], T> factory
+)
+```
+
+<ParamField path="account" type="PublicKey" required>
+  The account public key to query
+</ParamField>
+
+<ParamField path="factory" type="BiFunction<PublicKey, byte[], T>">
+  Function to deserialize account data into type T
+</ParamField>
+
+<ResponseField name="AccountInfo<T>" type="CompletableFuture">
+  Account information with deserialized data
+</ResponseField>
+
+**Variants** (see `SolanaRpcClient.java:102-170`):
+- With commitment level
+- With minContextSlot
+- With data slice (length/offset)
+- Raw bytes (using `BYTES_IDENTITY`)
+
+**Example**:
+```java
+// Get account with custom type
+var accountInfo = client.getAccountInfo(
+    tokenAccount,
+    (pubKey, data) -> TokenAccount.deserialize(data)
+).join();
+
+// Get raw bytes
+var rawAccount = client.getAccountInfo(publicKey).join();
+```
+
+### getMultipleAccounts()
+
+Fetch multiple accounts in a single request (max 100).
+
+```java
+<T> CompletableFuture<List<AccountInfo<T>>> getMultipleAccounts(
+    SequencedCollection<PublicKey> keys,
+    BiFunction<PublicKey, byte[], T> factory
+)
+```
+
+<ParamField path="keys" type="SequencedCollection<PublicKey>" required>
+  Collection of account public keys (max 100)
+</ParamField>
+
+<ParamField path="factory" type="BiFunction<PublicKey, byte[], T>">
+  Deserialization factory function
+</ParamField>
+
+<ResponseField name="List<AccountInfo<T>>" type="CompletableFuture">
+  List of account information (skips null entries)
+</ResponseField>
+
+**Note**: Non-existent accounts are skipped, not returned as null. Use `getAccounts()` for null preservation.
+
+See `SolanaRpcClient.java:344-418` for all variants.
+
+### getAccounts()
+
+Fetch multiple accounts preserving null entries for non-existent accounts.
+
+```java
+<T> CompletableFuture<List<AccountInfo<T>>> getAccounts(
+    SequencedCollection<PublicKey> keys,
+    BiFunction<PublicKey, byte[], T> factory
+)
+```
+
+Similar to `getMultipleAccounts()` but maintains null entries. See `SolanaRpcClient.java:420-494`.
+
+### getProgramAccounts()
+
+Fetch all accounts owned by a program, with optional filters.
+
+```java
+<T> CompletableFuture<List<AccountInfo<T>>> getProgramAccounts(
+    PublicKey programId,
+    BiFunction<PublicKey, byte[], T> factory
+)
+```
+
+<ParamField path="programId" type="PublicKey" required>
+  Program public key
+</ParamField>
+
+<ParamField path="filters" type="Collection<Filter>">
+  Optional filters (memcmp, dataSize)
+</ParamField>
+
+<ParamField path="factory" type="BiFunction<PublicKey, byte[], T>">
+  Deserialization factory
+</ParamField>
+
+<ResponseField name="List<AccountInfo<T>>" type="CompletableFuture">
+  All accounts owned by the program
+</ResponseField>
+
+**Default timeout**: 120 seconds (`PROGRAM_ACCOUNTS_TIMEOUT`)
+
+See `SolanaRpcClient.java:496-708` for extensive variants with filters, commitment, data slicing, and custom timeouts.
+
+### getBalance()
+
+Get account lamport balance.
+
+```java
+CompletableFuture<Lamports> getBalance(PublicKey account)
+```
+
+<ParamField path="account" type="PublicKey" required>
+  Account to query
+</ParamField>
+
+<ParamField path="commitment" type="Commitment">
+  Optional commitment level
+</ParamField>
+
+<ResponseField name="Lamports" type="CompletableFuture">
+  Account balance with context
+</ResponseField>
+
+See `SolanaRpcClient.java:171-173`.
+
+## Transaction Methods
+
+### getTransaction()
+
+Fetch transaction details by signature.
+
+```java
+CompletableFuture<Tx> getTransaction(String txSignature)
+```
+
+<ParamField path="txSignature" type="String" required>
+  Transaction signature (base58)
+</ParamField>
+
+<ParamField path="commitment" type="Commitment">
+  Optional commitment level
+</ParamField>
+
+<ParamField path="maxSupportedTransactionVersion" type="int">
+  Maximum transaction version (0 for versioned transactions)
+</ParamField>
+
+<ResponseField name="Tx" type="CompletableFuture">
+  Transaction details including metadata
+</ResponseField>
+
+See `SolanaRpcClient.java:819-824`.
+
+### getSignaturesForAddress()
+
+Fetch transaction signatures for an address.
+
+```java
+CompletableFuture<List<TxSig>> getSignaturesForAddress(
+    PublicKey address,
+    int limit
+)
+```
+
+<ParamField path="address" type="PublicKey" required>
+  Address to query
+</ParamField>
+
+<ParamField path="limit" type="int" required>
+  Maximum signatures to return (max 1000)
+</ParamField>
+
+<ParamField path="beforeTxSig" type="String">
+  Start searching backwards from this signature
+</ParamField>
+
+<ParamField path="untilTxSig" type="String">
+  Search until this signature
+</ParamField>
+
+<ResponseField name="List<TxSig>" type="CompletableFuture">
+  Transaction signatures with metadata
+</ResponseField>
+
+See `SolanaRpcClient.java:722-744`.
+
+### getSignatureStatuses()
+
+Get status of transaction signatures.
+
+```java
+CompletableFuture<Map<String, TxStatus>> getSignatureStatuses(
+    SequencedCollection<String> signatures
+)
+```
+
+<ParamField path="signatures" type="SequencedCollection<String>" required>
+  Collection of transaction signatures (max 256)
+</ParamField>
+
+<ParamField path="searchTransactionHistory" type="boolean" default="false">
+  Whether to search full transaction history
+</ParamField>
+
+<ResponseField name="Map<String, TxStatus>" type="CompletableFuture">
+  Map of signature to transaction status
+</ResponseField>
+
+See `SolanaRpcClient.java:746-758`.
+
+### sendTransaction()
+
+Send a signed transaction to the cluster.
+
+```java
+CompletableFuture<String> sendTransaction(
+    Transaction transaction,
+    Signer feePayer
+)
+```
+
+See `SolanaRpcClient.java:824+` (beyond line 824).
+
+## Block Methods
+
+### getBlock()
+
+Fetch block information.
+
+```java
+CompletableFuture<Block> getBlock(long slot)
+```
+
+<ParamField path="slot" type="long" required>
+  Block slot number
+</ParamField>
+
+<ParamField path="blockTxDetails" type="BlockTxDetails" default="none">
+  Transaction detail level (full, signatures, none)
+</ParamField>
+
+<ParamField path="rewards" type="boolean" default="true">
+  Include reward information
+</ParamField>
+
+<ParamField path="maxSupportedTransactionVersion" type="int">
+  Maximum transaction version to support
+</ParamField>
+
+<ResponseField name="Block" type="CompletableFuture">
+  Block information with transactions
+</ResponseField>
+
+See `SolanaRpcClient.java:175-236` for all variants.
+
+### getBlockHeight()
+
+Get current block height.
+
+```java
+CompletableFuture<BlockHeight> getBlockHeight()
+```
+
+See `SolanaRpcClient.java:238-240`.
+
+### getBlocks()
+
+Get list of confirmed blocks.
+
+```java
+CompletableFuture<long[]> getBlocks(long startSlot)
+```
+
+<ParamField path="startSlot" type="long" required>
+  Starting slot
+</ParamField>
+
+<ParamField path="endSlot" type="long">
+  Ending slot (max 500,000 from start)
+</ParamField>
+
+<ResponseField name="long[]" type="CompletableFuture">
+  Array of block slot numbers
+</ResponseField>
+
+See `SolanaRpcClient.java:262-268`.
+
+### getBlockTime()
+
+Get estimated block production time.
+
+```java
+CompletableFuture<Instant> getBlockTime(long slot)
+```
+
+See `SolanaRpcClient.java:274`.
+
+## Network Methods
+
+### getHealth()
+
+Check node health status.
+
+```java
+CompletableFuture<NodeHealth> getHealth()
+```
+
+See `SolanaRpcClient.java:90-100`.
+
+### getLatestBlockHash()
+
+Get latest blockhash for transaction signing.
+
+```java
+CompletableFuture<LatestBlockHash> getLatestBlockHash()
+```
+
+<ParamField path="commitment" type="Commitment">
+  Optional commitment level
+</ParamField>
+
+<ResponseField name="LatestBlockHash" type="CompletableFuture">
+  Latest blockhash with last valid block height
+</ResponseField>
+
+See `SolanaRpcClient.java:96-98`.
+
+### getSlot()
+
+Get current slot.
+
+```java
+CompletableFuture<Long> getSlot()
+```
+
+See `SolanaRpcClient.java:760-762`.
+
+### getEpochInfo()
+
+Get information about the current epoch.
+
+```java
+CompletableFuture<EpochInfo> getEpochInfo()
+```
+
+See `SolanaRpcClient.java:278-280`.
+
+### getClusterNodes()
+
+Get information about cluster nodes.
+
+```java
+CompletableFuture<List<ClusterNode>> getClusterNodes()
+```
+
+See `SolanaRpcClient.java:276`.
+
+### getFeeForMessage()
+
+Get fee for a message.
+
+```java
+CompletableFuture<FeeForMessage> getFeeForMessage(String base64Msg)
+```
+
+<ParamField path="base64Msg" type="String" required>
+  Base64-encoded message
+</ParamField>
+
+<ResponseField name="FeeForMessage" type="CompletableFuture">
+  Fee calculation result
+</ResponseField>
+
+See `SolanaRpcClient.java:92-94`.
+
+## Token Methods
+
+### getTokenAccountBalance()
+
+Get token account balance.
+
+```java
+CompletableFuture<TokenAmount> getTokenAccountBalance(
+    PublicKey tokenAccount
+)
+```
+
+See `SolanaRpcClient.java:778-780`.
+
+### getTokenAccountsForTokenMintByOwner()
+
+Get all token accounts for a specific mint owned by an address.
+
+```java
+CompletableFuture<List<AccountInfo<TokenAccount>>> 
+getTokenAccountsForTokenMintByOwner(
+    PublicKey owner,
+    PublicKey tokenMint
+)
+```
+
+See `SolanaRpcClient.java:796-801`.
+
+## Additional Methods
+
+The interface includes many more methods for:
+
+- **Block production**: `getBlockProduction()`, `getBlockCommitment()`
+- **Leader schedule**: `getLeaderSchedule()`, `getSlotLeader()`
+- **Inflation**: `getInflationGovernor()`, `getInflationRate()`, `getInflationReward()`
+- **Supply**: `getSupply()`, `getTokenSupply()`
+- **Stake**: `getStakeMinimumDelegation()`
+- **Performance**: `getRecentPerformanceSamples()`, `getRecentPrioritizationFees()`
+- **Identity**: `getIdentity()`, `getGenesisHash()`
+
+See the full interface in `SolanaRpcClient.java` for complete method signatures.
+
+## See Also
+
+- [HTTP Client Implementation](/api/rpc/http-client) - SolanaJsonRpcClient class
+- [Response Types](/api/rpc/responses) - All response type definitions
+- [Commitment Levels](/api/rpc/commitment-levels) - Understanding commitment

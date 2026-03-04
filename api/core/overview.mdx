@@ -1,0 +1,117 @@
+---
+title: Core Module Overview
+description: Overview of the sava-core module providing fundamental Solana blockchain functionality
+---
+
+The `sava-core` module is the foundation of the Sava Solana Java SDK, providing essential functionality for interacting with the Solana blockchain.
+
+## What the Core Module Provides
+
+The core module delivers low-level blockchain primitives and utilities:
+
+- **Account Management**: Public keys, signers, and program derived addresses (PDAs)
+- **Transaction Building**: Create, sign, and serialize Solana transactions
+- **Instruction Creation**: Build program instructions with account metadata
+- **Encoding Utilities**: Base58, byte manipulation, and compact encoding
+- **Cryptography**: Ed25519 signatures, SHA-256 hashing, and key generation
+- **Borsh Serialization**: Serialize and deserialize data using the Borsh format
+- **Token Support**: SPL Token and Token-2022 account structures
+- **Address Lookup Tables**: Optimize transaction size with lookup tables
+
+## Module Dependencies
+
+Declared in `module-info.java`:
+
+```java
+module software.sava.core {
+  requires org.bouncycastle.provider;
+}
+```
+
+The core module depends only on BouncyCastle for cryptographic operations.
+
+## Exported Packages
+
+The module exports the following packages:
+
+- `software.sava.core.accounts` - Account and key management
+- `software.sava.core.accounts.lookup` - Address lookup table support
+- `software.sava.core.accounts.meta` - Account metadata for instructions
+- `software.sava.core.accounts.sysvar` - System variable accounts
+- `software.sava.core.accounts.token` - SPL Token account structures
+- `software.sava.core.accounts.token.extensions` - Token-2022 extension types
+- `software.sava.core.accounts.vanity` - Vanity key generation
+- `software.sava.core.borsh` - Borsh serialization utilities
+- `software.sava.core.crypto` - Cryptographic functions
+- `software.sava.core.crypto.ed25519` - Ed25519 utilities
+- `software.sava.core.encoding` - Encoding and byte utilities
+- `software.sava.core.programs` - Program discriminators
+- `software.sava.core.rpc` - RPC filter utilities
+- `software.sava.core.serial` - Serialization interfaces
+- `software.sava.core.tx` - Transaction and instruction types
+- `software.sava.core.util` - General utilities
+
+## Core API Pages
+
+<CardGroup cols={2}>
+  <Card title="Accounts API" icon="users" href="/api/core/accounts">
+    SolanaAccounts interface and account management
+  </Card>
+  
+  <Card title="PublicKey API" icon="key" href="/api/core/public-key">
+    PublicKey interface and implementations
+  </Card>
+  
+  <Card title="Signer API" icon="signature" href="/api/core/signer">
+    Key pair generation and signing operations
+  </Card>
+  
+  <Card title="PDA API" icon="code-branch" href="/api/core/pda">
+    Program Derived Address creation
+  </Card>
+  
+  <Card title="Transactions API" icon="file-lines" href="/api/core/transactions">
+    Transaction building and serialization
+  </Card>
+  
+  <Card title="Instructions API" icon="terminal" href="/api/core/instructions">
+    Instruction creation and serialization
+  </Card>
+  
+  <Card title="Encoding API" icon="binary" href="/api/core/encoding">
+    Base58, byte utilities, and compact encoding
+  </Card>
+  
+  <Card title="Borsh API" icon="database" href="/api/core/borsh">
+    Borsh serialization and deserialization
+  </Card>
+  
+  <Card title="Cryptography API" icon="lock" href="/api/core/cryptography">
+    Hashing and signature verification
+  </Card>
+  
+  <Card title="Tokens API" icon="coins" href="/api/core/tokens">
+    SPL Token and Token-2022 support
+  </Card>
+</CardGroup>
+
+## Getting Started
+
+All core functionality is available through the exported packages. Import the classes you need:
+
+```java
+import software.sava.core.accounts.PublicKey;
+import software.sava.core.accounts.Signer;
+import software.sava.core.tx.Transaction;
+import software.sava.core.encoding.Base58;
+
+// Generate a new keypair
+var signer = Signer.createFromKeyPair(Signer.generatePrivateKeyPairBytes());
+
+// Create a public key from base58
+var pubKey = PublicKey.fromBase58Encoded("11111111111111111111111111111111");
+
+// Build and sign a transaction
+var tx = Transaction.createTx(feePayer, instructions);
+tx.sign(blockHash, signer);
+```

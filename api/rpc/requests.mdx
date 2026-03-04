@@ -1,0 +1,421 @@
+---
+title: 'Request Types'
+description: 'Request configuration types including Commitment, Filters, and transaction details'
+---
+
+The RPC module provides several types for configuring requests to the Solana JSON-RPC API.
+
+## Commitment Enum
+
+**Package**: `software.sava.rpc.json.http.request`
+
+**File**: `Commitment.java:7`
+
+Defines the level of commitment for transaction and account queries.
+
+```java
+public enum Commitment
+```
+
+### Values
+
+<ParamField path="PROCESSED" type="Commitment">
+  Query the most recent block confirmed by supermajority of the cluster as having reached maximum lockout. May still be rolled back.
+</ParamField>
+
+<ParamField path="CONFIRMED" type="Commitment">
+  Query the most recent block that has been voted on by supermajority of the cluster. Still may be rolled back but less likely.
+</ParamField>
+
+<ParamField path="FINALIZED" type="Commitment">
+  Query the most recent block confirmed by supermajority of the cluster as having reached maximum lockout. Cannot be rolled back.
+</ParamField>
+
+Defined in `Commitment.java:9-11`.
+
+### Methods
+
+#### getValue()
+
+Get the string value for JSON-RPC requests.
+
+```java
+String getValue()
+```
+
+**Returns**: String representation ("processed", "confirmed", "finalized")
+
+**Example**:
+```java
+Commitment commitment = Commitment.CONFIRMED;
+String value = commitment.getValue();  // "confirmed"
+```
+
+See `Commitment.java:19-21`.
+
+### Usage
+
+```java
+import software.sava.rpc.json.http.request.Commitment;
+
+// Set default commitment on client
+var client = SolanaRpcClient.build()
+    .defaultCommitment(Commitment.FINALIZED)
+    .createClient();
+
+// Override per request
+var accountInfo = client.getAccountInfo(
+    Commitment.PROCESSED,
+    publicKey
+).join();
+```
+
+See [Commitment Levels](/api/rpc/commitment-levels) for detailed guidance.
+
+## BlockTxDetails Enum
+
+**Package**: `software.sava.rpc.json.http.request`
+
+**File**: `BlockTxDetails.java:3`
+
+Specifies the level of transaction detail to return when querying blocks.
+
+```java
+public enum BlockTxDetails
+```
+
+### Values
+
+<ParamField path="full" type="BlockTxDetails">
+  Return full transaction details including all instructions and signatures
+</ParamField>
+
+<ParamField path="none" type="BlockTxDetails">
+  Return no transaction details, only block metadata
+</ParamField>
+
+<ParamField path="signatures" type="BlockTxDetails">
+  Return only transaction signatures, no instruction details
+</ParamField>
+
+Defined in `BlockTxDetails.java:5-7`.
+
+### Usage
+
+```java
+import software.sava.rpc.json.http.request.BlockTxDetails;
+
+// Get block with full transaction details
+var block = client.getBlock(
+    slot,
+    BlockTxDetails.full
+).join();
+
+// Get block with only signatures
+var blockSigs = client.getBlock(
+    Commitment.FINALIZED,
+    slot,
+    BlockTxDetails.signatures
+).join();
+
+// Get block metadata only (fastest)
+var blockMeta = client.getBlock(
+    slot,
+    BlockTxDetails.none
+).join();
+```
+
+## Filter Interface
+
+**Package**: `software.sava.core.rpc`
+
+**File**: `Filter.java:6`
+
+Sealed interface for filtering program accounts.
+
+```java
+public sealed interface Filter 
+    permits DataSizeFilter, MemCmpFilter
+```
+
+### Constants
+
+<ParamField path="MAX_MEM_COMP_LENGTH" type="int" default="128">
+  Maximum length for memcmp filter data (128 bytes)
+</ParamField>
+
+Defined in `Filter.java:8`.
+
+### Factory Methods
+
+#### createDataSizeFilter()
+
+Filter accounts by data size.
+
+```java
+static Filter createDataSizeFilter(int dataSize)
+```
+
+<ParamField path="dataSize" type="int" required>
+  Required account data size in bytes
+</ParamField>
+
+**Example**:
+```java
+import software.sava.core.rpc.Filter;
+
+// Filter for token accounts (165 bytes)
+var filter = Filter.createDataSizeFilter(165);
+
+var tokenAccounts = client.getProgramAccounts(
+    TokenProgram.PROGRAM_ID,
+    List.of(filter),
+    (pubKey, data) -> TokenAccount.deserialize(data)
+).join();
+```
+
+See `Filter.java:10-12`.
+
+#### createMemCompFilter()
+
+Filter accounts by comparing memory at a specific offset.
+
+```java
+static Filter createMemCompFilter(int offset, byte[] data)
+```
+
+<ParamField path="offset" type="int" required>
+  Byte offset into account data
+</ParamField>
+
+<ParamField path="data" type="byte[]" required>
+  Bytes to compare (max 128 bytes)
+</ParamField>
+
+**Example**:
+```java
+// Filter by specific mint
+var mintFilter = Filter.createMemCompFilter(0, mintAddress.toByteArray());
+
+var accounts = client.getProgramAccounts(
+    TokenProgram.PROGRAM_ID,
+    List.of(mintFilter)
+).join();
+```
+
+See `Filter.java:14-19`.
+
+#### createMemCompFilter() - PublicKey
+
+Convenience method for filtering by PublicKey.
+
+```java
+static Filter createMemCompFilter(int offset, PublicKey publicKey)
+```
+
+<ParamField path="offset" type="int" required>
+  Byte offset into account data
+</ParamField>
+
+<ParamField path="publicKey" type="PublicKey" required>
+  Public key to match
+</ParamField>
+
+**Example**:
+```java
+// Filter token accounts by mint at offset 0
+var filter = Filter.createMemCompFilter(0, tokenMint);
+
+// Filter token accounts by owner at offset 32
+var ownerFilter = Filter.createMemCompFilter(32, ownerAddress);
+```
+
+See `Filter.java:21-23`.
+
+#### createMemCompFilter() - Two PublicKeys
+
+Filter by two consecutive PublicKeys.
+
+```java
+static Filter createMemCompFilter(
+    int offset,
+    PublicKey publicKey,
+    PublicKey publicKey2
+)
+```
+
+<ParamField path="offset" type="int" required>
+  Byte offset into account data
+</ParamField>
+
+<ParamField path="publicKey" type="PublicKey" required>
+  First public key (32 bytes)
+</ParamField>
+
+<ParamField path="publicKey2" type="PublicKey" required>
+  Second public key (32 bytes)
+</ParamField>
+
+**Example**:
+```java
+// Filter by two consecutive addresses
+var filter = Filter.createMemCompFilter(0, address1, address2);
+```
+
+See `Filter.java:25-30`.
+
+### toJson()
+
+Convert filter to JSON representation.
+
+```java
+String toJson()
+```
+
+## Filter Examples
+
+### Single Filter
+
+```java
+import software.sava.core.rpc.Filter;
+import java.util.List;
+
+// Get all USDC token accounts
+var usdcMint = PublicKey.fromBase58("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+var filter = Filter.createMemCompFilter(0, usdcMint);
+
+var usdcAccounts = client.getProgramAccounts(
+    TokenProgram.PROGRAM_ID,
+    List.of(filter)
+).join();
+```
+
+### Multiple Filters
+
+```java
+// Get USDC token accounts owned by specific address
+var mintFilter = Filter.createMemCompFilter(0, usdcMint);
+var ownerFilter = Filter.createMemCompFilter(32, ownerAddress);
+
+var myUsdcAccounts = client.getProgramAccounts(
+    TokenProgram.PROGRAM_ID,
+    List.of(mintFilter, ownerFilter)
+).join();
+```
+
+### Size + MemCmp Filter
+
+```java
+// Get initialized token accounts for a mint
+var sizeFilter = Filter.createDataSizeFilter(165);  // Token account size
+var mintFilter = Filter.createMemCompFilter(0, tokenMint);
+
+var accounts = client.getProgramAccounts(
+    TokenProgram.PROGRAM_ID,
+    List.of(sizeFilter, mintFilter),
+    TokenAccount.FACTORY
+).join();
+```
+
+### Custom Program Filters
+
+```java
+// For custom program accounts
+public record MyAccount(PublicKey owner, long amount) {
+    // owner at offset 0 (32 bytes)
+    // amount at offset 32 (8 bytes)
+    
+    static final BiFunction<PublicKey, byte[], MyAccount> FACTORY = 
+        (pubKey, data) -> deserialize(data);
+}
+
+// Filter by owner
+var ownerFilter = Filter.createMemCompFilter(0, ownerPubKey);
+
+var myAccounts = client.getProgramAccounts(
+    myProgramId,
+    List.of(ownerFilter),
+    MyAccount.FACTORY
+).join();
+```
+
+## ContextBoolVal
+
+**Package**: `software.sava.rpc.json.http.request`
+
+**File**: `ContextBoolVal.java`
+
+Wraps a boolean value with RPC context information.
+
+```java
+public record ContextBoolVal(Context context, boolean value)
+```
+
+Used internally for responses like transaction validity checks.
+
+## Best Practices
+
+### Commitment Selection
+
+```java
+// For high-value transactions
+var finalizedBalance = client.getBalance(
+    Commitment.FINALIZED,
+    treasuryAccount
+).join();
+
+// For UI updates (faster)
+var currentBalance = client.getBalance(
+    Commitment.CONFIRMED,
+    userAccount
+).join();
+
+// For mempool monitoring
+var pendingTxs = client.getSignaturesForAddress(
+    Commitment.PROCESSED,
+    address,
+    10
+).join();
+```
+
+### Filter Optimization
+
+```java
+// Order filters from most restrictive to least restrictive
+// Size filter is fast
+var sizeFilter = Filter.createDataSizeFilter(165);
+
+// MemCmp filters are slower
+var mintFilter = Filter.createMemCompFilter(0, mint);
+var ownerFilter = Filter.createMemCompFilter(32, owner);
+
+// Size first for best performance
+var filters = List.of(sizeFilter, mintFilter, ownerFilter);
+
+var accounts = client.getProgramAccounts(
+    programId,
+    filters
+).join();
+```
+
+### Block Query Optimization
+
+```java
+// Get only what you need
+if (needFullTransactions) {
+    // Full details (slowest)
+    block = client.getBlock(slot, BlockTxDetails.full).join();
+} else if (needSignatures) {
+    // Signatures only (faster)
+    block = client.getBlock(slot, BlockTxDetails.signatures).join();
+} else {
+    // Metadata only (fastest)
+    block = client.getBlock(slot, BlockTxDetails.none).join();
+}
+```
+
+## See Also
+
+- [Commitment Levels](/api/rpc/commitment-levels) - Detailed commitment guide
+- [SolanaRpcClient](/api/rpc/client) - Client interface using these types
+- [Response Types](/api/rpc/responses) - Response data structures

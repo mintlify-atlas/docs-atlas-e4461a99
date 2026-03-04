@@ -1,80 +1,329 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Get started with Sava in 5 minutes
 ---
 
-## Get started in three steps
+# Quickstart
 
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide will help you get started with Sava quickly. We'll create a keypair, connect to Solana, and fetch some on-chain data.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+Make sure you've completed the [Installation](/installation) steps before continuing.
 </Note>
+
+## Your First Sava Application
+
+Let's build a simple application that demonstrates core Sava functionality.
+
+<Steps>
+  <Step title="Create a Keypair">
+    First, let's generate an Ed25519 keypair for signing transactions:
+
+    ```java
+    import software.sava.core.accounts.Signer;
+    import software.sava.core.accounts.PublicKey;
+
+    // Generate a new random keypair
+    byte[] keyPair = Signer.generatePrivateKeyPairBytes();
+    Signer signer = Signer.createFromKeyPair(keyPair);
+
+    // Get the public key
+    PublicKey publicKey = signer.publicKey();
+    System.out.println("Public Key: " + publicKey.toBase58());
+    ```
+
+    The keypair bytes contain both the private key (first 32 bytes) and public key (last 32 bytes).
+
+    <Tip>
+    You can also create a signer from an existing private key:
+    ```java
+    byte[] privateKey = // ... your 32-byte private key
+    Signer signer = Signer.createFromPrivateKey(privateKey);
+    ```
+    </Tip>
+  </Step>
+
+  <Step title="Connect to Solana">
+    Create an RPC client to connect to a Solana cluster:
+
+    ```java
+    import software.sava.rpc.json.http.client.SolanaRpcClient;
+    import software.sava.rpc.json.http.SolanaNetwork;
+    import java.net.http.HttpClient;
+
+    // Create HTTP client
+    HttpClient httpClient = HttpClient.newHttpClient();
+
+    // Connect to Solana mainnet
+    SolanaRpcClient rpcClient = SolanaRpcClient.createClient(
+        SolanaNetwork.MAIN_NET.getEndpoint(),
+        httpClient
+    );
+    ```
+
+    <Tip>
+    Sava provides pre-configured endpoints for all networks:
+    - `SolanaNetwork.MAIN_NET` - Mainnet Beta
+    - `SolanaNetwork.DEV_NET` - Devnet
+    - `SolanaNetwork.TEST_NET` - Testnet
+    </Tip>
+  </Step>
+
+  <Step title="Fetch Account Information">
+    Query account data from the blockchain:
+
+    ```java
+    import software.sava.rpc.json.http.response.AccountInfo;
+
+    // Fetch account info
+    PublicKey accountToQuery = PublicKey.fromBase58Encoded(
+        "7ubS3GccjhQY99AYNKXjNJqnXjaokEdfdV915xnCb96r"
+    );
+
+    AccountInfo<byte[]> accountInfo = rpcClient
+        .getAccountInfo(accountToQuery)
+        .join();
+
+    System.out.println("Account Owner: " + accountInfo.owner().toBase58());
+    System.out.println("Lamports: " + accountInfo.lamports());
+    System.out.println("Data Length: " + accountInfo.data().length);
+    ```
+
+    All RPC methods return `CompletableFuture` for async operations. Use `.join()` to wait for the result.
+  </Step>
+
+  <Step title="Check Account Balance">
+    Get the SOL balance of any account:
+
+    ```java
+    import software.sava.rpc.json.http.response.Lamports;
+
+    Lamports balance = rpcClient
+        .getBalance(publicKey)
+        .join();
+
+    System.out.println("Balance: " + balance.lamports() + " lamports");
+    System.out.println("Balance: " + (balance.lamports() / 1_000_000_000.0) + " SOL");
+    ```
+
+    <Note>
+    1 SOL = 1,000,000,000 lamports
+    </Note>
+  </Step>
+</Steps>
+
+## Complete Example
+
+Here's a complete working example that ties everything together:
+
+```java
+import software.sava.core.accounts.PublicKey;
+import software.sava.core.accounts.Signer;
+import software.sava.rpc.json.http.SolanaNetwork;
+import software.sava.rpc.json.http.client.SolanaRpcClient;
+import software.sava.rpc.json.http.response.AccountInfo;
+import software.sava.rpc.json.http.response.Lamports;
+
+import java.net.http.HttpClient;
+
+public class SavaQuickstart {
+    
+    public static void main(String[] args) {
+        // Generate a keypair
+        byte[] keyPair = Signer.generatePrivateKeyPairBytes();
+        Signer signer = Signer.createFromKeyPair(keyPair);
+        PublicKey publicKey = signer.publicKey();
+        
+        System.out.println("Generated Public Key: " + publicKey.toBase58());
+        
+        // Connect to Solana
+        try (HttpClient httpClient = HttpClient.newHttpClient()) {
+            SolanaRpcClient rpcClient = SolanaRpcClient.createClient(
+                SolanaNetwork.MAIN_NET.getEndpoint(),
+                httpClient
+            );
+            
+            // Query a well-known account
+            PublicKey accountToQuery = PublicKey.fromBase58Encoded(
+                "7ubS3GccjhQY99AYNKXjNJqnXjaokEdfdV915xnCb96r"
+            );
+            
+            // Fetch account info
+            AccountInfo<byte[]> accountInfo = rpcClient
+                .getAccountInfo(accountToQuery)
+                .join();
+            
+            System.out.println("\nAccount Information:");
+            System.out.println("  Owner: " + accountInfo.owner().toBase58());
+            System.out.println("  Lamports: " + accountInfo.lamports());
+            System.out.println("  Executable: " + accountInfo.executable());
+            System.out.println("  Data Length: " + accountInfo.data().length);
+            
+            // Get balance
+            Lamports balance = rpcClient
+                .getBalance(accountToQuery)
+                .join();
+            
+            double solBalance = balance.lamports() / 1_000_000_000.0;
+            System.out.println("\nBalance: " + solBalance + " SOL");
+        }
+    }
+}
+```
+
+## Working with Transactions
+
+Here's a more advanced example showing how to parse transaction data:
+
+```java
+import software.sava.core.tx.TransactionSkeleton;
+import software.sava.rpc.json.http.client.SolanaRpcClient;
+import software.sava.rpc.json.http.SolanaNetwork;
+import java.net.http.HttpClient;
+
+public class TransactionExample {
+    
+    public static void main(String[] args) {
+        try (HttpClient httpClient = HttpClient.newHttpClient()) {
+            SolanaRpcClient rpcClient = SolanaRpcClient.createClient(
+                SolanaNetwork.MAIN_NET.getEndpoint(),
+                httpClient
+            );
+            
+            // Fetch a transaction by signature
+            String signature = "3uoR4BXmEo1PiXUrVAEC8kr6Hu619WsTU7obkUGxNAnpAhLgkLNC6WsWuKn7S9PTXWCt6er28ed6q9SpJbPiFLgC";
+            var tx = rpcClient.getTransaction(signature).join();
+            
+            // Parse the transaction structure
+            var skeleton = TransactionSkeleton.deserializeSkeleton(tx.data());
+            var instructions = skeleton.parseLegacyInstructions();
+            
+            System.out.println("Transaction has " + instructions.length + " instructions");
+            
+            // Inspect transaction logs
+            tx.meta().logMessages().forEach(log -> 
+                System.out.println("  Log: " + log)
+            );
+        }
+    }
+}
+```
+
+## Common Operations
+
+### Get Latest Block Hash
+
+```java
+import software.sava.rpc.json.http.response.LatestBlockHash;
+
+LatestBlockHash blockHash = rpcClient.getLatestBlockHash().join();
+System.out.println("Block Hash: " + blockHash.blockHash().toBase58());
+System.out.println("Last Valid Block Height: " + blockHash.lastValidBlockHeight());
+```
+
+### Get Slot Information
+
+```java
+Long currentSlot = rpcClient.getSlot().join();
+System.out.println("Current Slot: " + currentSlot);
+```
+
+### Get Multiple Accounts
+
+```java
+import java.util.List;
+
+List<PublicKey> accounts = List.of(
+    PublicKey.fromBase58Encoded("account1..."),
+    PublicKey.fromBase58Encoded("account2..."),
+    PublicKey.fromBase58Encoded("account3...")
+);
+
+List<AccountInfo<byte[]>> accountInfos = rpcClient
+    .getAccounts(accounts)
+    .join();
+
+accountInfos.forEach(info -> 
+    System.out.println(info.pubKey().toBase58() + ": " + info.lamports())
+);
+```
+
+## Using Commitment Levels
+
+Sava supports all Solana commitment levels for data consistency:
+
+```java
+import software.sava.rpc.json.http.request.Commitment;
+
+// Fetch with specific commitment level
+AccountInfo<byte[]> confirmedInfo = rpcClient
+    .getAccountInfo(Commitment.CONFIRMED, publicKey)
+    .join();
+
+AccountInfo<byte[]> finalizedInfo = rpcClient
+    .getAccountInfo(Commitment.FINALIZED, publicKey)
+    .join();
+```
+
+Available commitment levels:
+- `Commitment.PROCESSED` - Fastest, least reliable
+- `Commitment.CONFIRMED` - Default, good balance
+- `Commitment.FINALIZED` - Slowest, most reliable
+
+## Signing Messages
+
+Sign arbitrary messages with your keypair:
+
+```java
+String message = "Hello, Solana!";
+byte[] signature = signer.sign(message.getBytes());
+
+// Verify the signature
+boolean isValid = publicKey.verifySignature(message, signature);
+System.out.println("Signature valid: " + isValid);
+```
+
+## Error Handling
+
+Handle RPC errors gracefully:
+
+```java
+import software.sava.rpc.json.http.response.JsonRpcException;
+import java.util.concurrent.CompletionException;
+
+try {
+    AccountInfo<byte[]> info = rpcClient
+        .getAccountInfo(publicKey)
+        .join();
+} catch (CompletionException e) {
+    if (e.getCause() instanceof JsonRpcException rpcError) {
+        System.err.println("RPC Error: " + rpcError.getMessage());
+        System.err.println("Error Code: " + rpcError.getErrorCode());
+    } else {
+        throw e;
+    }
+}
+```
+
+## Next Steps
+
+Now that you've seen the basics, explore more advanced topics:
+
+<CardGroup cols={2}>
+  <Card title="Core Concepts" icon="book" href="/concepts/accounts">
+    Learn about accounts, transactions, and programs
+  </Card>
+  <Card title="RPC API Reference" icon="network-wired" href="/api/rpc/overview">
+    Explore all available RPC methods
+  </Card>
+  <Card title="Working with Tokens" icon="coins" href="/guides/token-operations">
+    Build token-based applications
+  </Card>
+  <Card title="Transaction Building" icon="file-invoice" href="/guides/building-transactions">
+    Create and send transactions
+  </Card>
+</CardGroup>
+
+<Tip>
+All code examples in this guide are tested and work with the latest version of Sava. Check the [GitHub repository](https://github.com/sava-software/sava) for more examples.
+</Tip>

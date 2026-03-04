@@ -1,0 +1,306 @@
+---
+title: Accounts API
+description: Account management interfaces including SolanaAccounts, AccountWithSeed, and address lookup tables
+---
+
+## SolanaAccounts Interface
+
+`software.sava.core.accounts.SolanaAccounts`
+
+Provides constants for all Solana system programs, common programs, and sysvar accounts.
+
+### Constants
+
+<ResponseField name="MAIN_NET" type="SolanaAccounts">
+  Pre-configured instance with all mainnet program addresses.
+</ResponseField>
+
+### Factory Method
+
+```java
+static SolanaAccounts createAddressConstants(
+    String systemProgram,
+    String configProgram,
+    String stakeProgram,
+    // ... all other program addresses
+)
+```
+
+<ParamField path="systemProgram" type="String" required>
+  System program address (11111111111111111111111111111111)
+</ParamField>
+
+<ParamField path="tokenProgram" type="String" required>
+  SPL Token program address
+</ParamField>
+
+<ParamField path="token2022Program" type="String" required>
+  Token-2022 program address
+</ParamField>
+
+### Program Accessors
+
+All methods return `PublicKey` or `AccountMeta` instances:
+
+**Native Programs**
+
+```java
+PublicKey systemProgram();
+AccountMeta invokedSystemProgram();
+AccountMeta readSystemProgram();
+
+PublicKey stakeProgram();
+PublicKey voteProgram();
+PublicKey addressLookupTableProgram();
+```
+
+**Common Programs**
+
+```java
+PublicKey computeBudgetProgram();
+AccountMeta invokedComputeBudgetProgram();
+
+PublicKey tokenProgram();
+AccountMeta invokedTokenProgram();
+AccountMeta readTokenProgram();
+
+PublicKey token2022Program();
+PublicKey associatedTokenAccountProgram();
+PublicKey memoProgram();
+```
+
+**Sysvar Accounts**
+
+```java
+PublicKey clockSysVar();
+AccountMeta readClockSysVar();
+
+PublicKey rentSysVar();
+PublicKey epochScheduleSysVar();
+PublicKey instructionsSysVar();
+```
+
+### Example Usage
+
+```java
+import software.sava.core.accounts.SolanaAccounts;
+
+var accounts = SolanaAccounts.MAIN_NET;
+
+// Get system program
+var systemProgram = accounts.systemProgram();
+
+// Get token program as invoked account meta
+var tokenProgramMeta = accounts.invokedTokenProgram();
+
+// Get rent sysvar as read-only account meta
+var rentSysVar = accounts.readRentSysVar();
+```
+
+---
+
+## AccountWithSeed
+
+`software.sava.core.accounts.AccountWithSeed`
+
+Represents an account derived from a base key and seed.
+
+### Factory Methods
+
+```java
+static AccountWithSeed createAccount(
+    PublicKey baseKey,
+    PublicKey publicKey,
+    byte[] asciiSeed,
+    PublicKey program
+)
+```
+
+<ParamField path="baseKey" type="PublicKey" required>
+  Base public key for derivation
+</ParamField>
+
+<ParamField path="publicKey" type="PublicKey" required>
+  Derived public key
+</ParamField>
+
+<ParamField path="asciiSeed" type="byte[]" required>
+  ASCII seed bytes (max 32 bytes)
+</ParamField>
+
+<ParamField path="program" type="PublicKey" required>
+  Program ID used in derivation
+</ParamField>
+
+```java
+static AccountWithSeed createAccount(
+    PublicKey baseKey,
+    PublicKey publicKey,
+    String seed,
+    PublicKey program
+)
+```
+
+### Methods
+
+<ResponseField name="baseKey()" type="PublicKey">
+  Returns the base public key
+</ResponseField>
+
+<ResponseField name="publicKey()" type="PublicKey">
+  Returns the derived public key
+</ResponseField>
+
+<ResponseField name="asciiSeed()" type="byte[]">
+  Returns the ASCII seed bytes
+</ResponseField>
+
+<ResponseField name="program()" type="PublicKey">
+  Returns the program ID
+</ResponseField>
+
+---
+
+## Address Lookup Tables
+
+### AddressLookupTable
+
+`software.sava.core.accounts.lookup.AddressLookupTable`
+
+Stores up to 256 account addresses for transaction compression.
+
+#### Constants
+
+```java
+int LOOKUP_TABLE_MAX_ADDRESSES = 256;
+int LOOKUP_TABLE_META_SIZE = 56;
+```
+
+#### Factory Methods
+
+```java
+static AddressLookupTable read(PublicKey address, byte[] data)
+```
+
+<ParamField path="address" type="PublicKey" required>
+  Lookup table account address
+</ParamField>
+
+<ParamField path="data" type="byte[]" required>
+  Account data bytes
+</ParamField>
+
+<ResponseField name="return" type="AddressLookupTable">
+  Parsed lookup table with reverse lookup map
+</ResponseField>
+
+```java
+static AddressLookupTable readWithoutReverseLookup(
+    PublicKey address,
+    byte[] data
+)
+```
+
+<ResponseField name="return" type="AddressLookupTable">
+  Parsed lookup table without reverse lookup (lighter weight)
+</ResponseField>
+
+#### Methods
+
+```java
+boolean isActive()
+```
+
+<ResponseField name="return" type="boolean">
+  True if the lookup table is active (not deactivated)
+</ResponseField>
+
+```java
+PublicKey account(int index)
+```
+
+<ParamField path="index" type="int" required>
+  Index of account (0-255)
+</ParamField>
+
+<ResponseField name="return" type="PublicKey">
+  Public key at the specified index
+</ResponseField>
+
+```java
+int indexOf(PublicKey publicKey)
+```
+
+<ParamField path="publicKey" type="PublicKey" required>
+  Public key to search for
+</ParamField>
+
+<ResponseField name="return" type="int">
+  Index of public key, or -1 if not found
+</ResponseField>
+
+```java
+byte indexOfOrThrow(PublicKey publicKey)
+```
+
+<ResponseField name="return" type="byte">
+  Index as byte, throws if not found
+</ResponseField>
+
+```java
+long deactivationSlot()
+long lastExtendedSlot()
+PublicKey authority()
+int numAccounts()
+int numUniqueAccounts()
+```
+
+#### Example Usage
+
+```java
+import software.sava.core.accounts.lookup.AddressLookupTable;
+
+// Read lookup table from account data
+var lookupTable = AddressLookupTable.read(tableAddress, accountData);
+
+// Check if active
+if (lookupTable.isActive()) {
+    // Get account at index
+    var account = lookupTable.account(0);
+    
+    // Find index of account
+    int index = lookupTable.indexOf(myPublicKey);
+    
+    // Get metadata
+    var authority = lookupTable.authority();
+    var numAccounts = lookupTable.numAccounts();
+}
+```
+
+### AddressLookupTableRoot
+
+`software.sava.core.accounts.lookup.AddressLookupTableRoot`
+
+Base implementation with core lookup table functionality.
+
+### Filters
+
+```java
+static Filter activeFilter()
+```
+
+<ResponseField name="return" type="Filter">
+  RPC filter for active lookup tables
+</ResponseField>
+
+```java
+static Filter authorityFilter(PublicKey authority)
+```
+
+<ParamField path="authority" type="PublicKey" required>
+  Authority public key to filter by
+</ParamField>
+
+<ResponseField name="return" type="Filter">
+  RPC filter for tables with specified authority
+</ResponseField>

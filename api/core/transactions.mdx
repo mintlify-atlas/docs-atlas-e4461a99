@@ -1,0 +1,454 @@
+---
+title: Transaction API
+description: Build, sign, and serialize Solana transactions with support for legacy and versioned transactions
+---
+
+## Transaction Interface
+
+`software.sava.core.tx.Transaction`
+
+Provides methods to create, sign, and serialize Solana transactions.
+
+### Constants
+
+```java
+int MAX_SERIALIZED_LENGTH = 1232;
+int MAX_BASE_64_ENCODED_LENGTH = 1683;
+int SIGNATURE_LENGTH = 64;
+int BLOCK_HASH_LENGTH = 32;
+int MAX_ACCOUNTS = 64;
+int BLOCK_QUEUE_SIZE = 151;
+int BLOCKS_UNTIL_FINALIZED = 32;
+```
+
+### Factory Methods
+
+#### Basic Transaction Creation
+
+```java
+static Transaction createTx(
+    PublicKey feePayer,
+    List<Instruction> instructions
+)
+```
+
+<ParamField path="feePayer" type="PublicKey" required>
+  Account that will pay transaction fees
+</ParamField>
+
+<ParamField path="instructions" type="List<Instruction>" required>
+  List of instructions to execute
+</ParamField>
+
+<ResponseField name="return" type="Transaction">
+  Legacy transaction ready to sign
+</ResponseField>
+
+```java
+static Transaction createTx(List<Instruction> instructions)
+```
+
+<ResponseField name="return" type="Transaction">
+  Transaction without explicit fee payer (uses first signer)
+</ResponseField>
+
+```java
+static Transaction createTx(
+    PublicKey feePayer,
+    Instruction instruction
+)
+```
+
+#### With Address Lookup Tables
+
+```java
+static Transaction createTx(
+    PublicKey feePayer,
+    List<Instruction> instructions,
+    AddressLookupTable lookupTable
+)
+```
+
+<ParamField path="feePayer" type="PublicKey" required>
+  Fee payer account
+</ParamField>
+
+<ParamField path="instructions" type="List<Instruction>" required>
+  Instructions to execute
+</ParamField>
+
+<ParamField path="lookupTable" type="AddressLookupTable" required>
+  Address lookup table for versioned transaction (v0)
+</ParamField>
+
+<ResponseField name="return" type="Transaction">
+  Versioned transaction with lookup table support
+</ResponseField>
+
+```java
+static Transaction createTx(
+    AccountMeta feePayer,
+    List<Instruction> instructions,
+    LookupTableAccountMeta[] tableAccountMetas
+)
+```
+
+<ParamField path="tableAccountMetas" type="LookupTableAccountMeta[]" required>
+  Multiple lookup tables for complex transactions
+</ParamField>
+
+### Signing Methods
+
+#### Sign with Single Signer
+
+```java
+void sign(Signer signer)
+```
+
+<ParamField path="signer" type="Signer" required>
+  Signer to sign the transaction
+</ParamField>
+
+```java
+void sign(byte[] recentBlockHash, Signer signer)
+```
+
+<ParamField path="recentBlockHash" type="byte[]" required>
+  Recent block hash (32 bytes)
+</ParamField>
+
+```java
+void sign(String recentBlockHash, Signer signer)
+```
+
+<ParamField path="recentBlockHash" type="String" required>
+  Base58-encoded recent block hash
+</ParamField>
+
+#### Sign with Multiple Signers
+
+```java
+void sign(SequencedCollection<Signer> signers)
+```
+
+<ParamField path="signers" type="SequencedCollection<Signer>" required>
+  Ordered collection of signers
+</ParamField>
+
+```java
+void sign(
+    String recentBlockHash,
+    SequencedCollection<Signer> signers
+)
+```
+
+#### Sign and Encode
+
+```java
+String signAndBase64Encode(Signer signer)
+```
+
+<ResponseField name="return" type="String">
+  Base64-encoded signed transaction ready for RPC submission
+</ResponseField>
+
+```java
+String signAndBase64Encode(
+    byte[] recentBlockHash,
+    Signer signer
+)
+```
+
+```java
+String signAndBase64Encode(
+    String recentBlockHash,
+    SequencedCollection<Signer> signers
+)
+```
+
+### Static Signing Utilities
+
+```java
+static void sign(
+    Signer signer,
+    byte[] out
+)
+```
+
+<ParamField path="signer" type="Signer" required>
+  Signer to sign with
+</ParamField>
+
+<ParamField path="out" type="byte[]" required>
+  Serialized transaction to sign in place
+</ParamField>
+
+```java
+static String signAndBase64Encode(
+    Signer signer,
+    byte[] out
+)
+```
+
+### Transaction Manipulation
+
+#### Block Hash Management
+
+```java
+void setRecentBlockHash(byte[] recentBlockHash)
+void setRecentBlockHash(String recentBlockHash)
+```
+
+<ParamField path="recentBlockHash" type="byte[] | String" required>
+  Recent block hash to set
+</ParamField>
+
+```java
+byte[] recentBlockHash()
+```
+
+<ResponseField name="return" type="byte[]">
+  Current block hash (32 bytes)
+</ResponseField>
+
+#### Instruction Modification
+
+```java
+Transaction prependIx(Instruction ix)
+```
+
+<ParamField path="ix" type="Instruction" required>
+  Instruction to prepend
+</ParamField>
+
+<ResponseField name="return" type="Transaction">
+  New transaction with prepended instruction
+</ResponseField>
+
+```java
+Transaction appendIx(Instruction ix)
+```
+
+```java
+Transaction replaceInstruction(int index, Instruction instruction)
+```
+
+<ParamField path="index" type="int" required>
+  Index of instruction to replace
+</ParamField>
+
+```java
+Transaction prependInstructions(
+    SequencedCollection<Instruction> instructions
+)
+```
+
+```java
+Transaction appendInstructions(
+    SequencedCollection<Instruction> instructions
+)
+```
+
+### Transaction Properties
+
+```java
+String getBase58Id()
+```
+
+<ResponseField name="return" type="String">
+  Base58-encoded transaction signature (transaction ID)
+</ResponseField>
+
+```java
+byte[] getId()
+```
+
+<ResponseField name="return" type="byte[]">
+  Transaction signature bytes (64 bytes)
+</ResponseField>
+
+```java
+int size()
+```
+
+<ResponseField name="return" type="int">
+  Size of serialized transaction in bytes
+</ResponseField>
+
+```java
+boolean exceedsSizeLimit()
+```
+
+<ResponseField name="return" type="boolean">
+  True if transaction exceeds 1232 byte limit
+</ResponseField>
+
+```java
+int version()
+```
+
+<ResponseField name="return" type="int">
+  Transaction version (0 for versioned, -1 for legacy)
+</ResponseField>
+
+```java
+int numSigners()
+```
+
+<ResponseField name="return" type="int">
+  Number of required signers
+</ResponseField>
+
+```java
+List<Instruction> instructions()
+```
+
+<ResponseField name="return" type="List<Instruction>">
+  List of instructions in the transaction
+</ResponseField>
+
+```java
+AccountMeta feePayer()
+```
+
+<ResponseField name="return" type="AccountMeta">
+  Fee payer account metadata
+</ResponseField>
+
+### Serialization
+
+```java
+byte[] serialized()
+```
+
+<ResponseField name="return" type="byte[]">
+  Serialized transaction bytes
+</ResponseField>
+
+```java
+String base64EncodeToString()
+```
+
+<ResponseField name="return" type="String">
+  Base64-encoded transaction for RPC submission
+</ResponseField>
+
+### Example Usage
+
+#### Simple Transfer
+
+```java
+import software.sava.core.accounts.PublicKey;
+import software.sava.core.accounts.Signer;
+import software.sava.core.tx.Transaction;
+import software.sava.core.tx.Instruction;
+
+// Create signer
+var signer = Signer.createFromKeyPair(keyPairBytes);
+var fromPubKey = signer.publicKey();
+var toPubKey = PublicKey.fromBase58Encoded(recipientAddress);
+
+// Create transfer instruction
+var transferIx = SystemProgram.transfer(
+    fromPubKey,
+    toPubKey,
+    1_000_000_000L // 1 SOL in lamports
+);
+
+// Create and sign transaction
+var tx = Transaction.createTx(fromPubKey, transferIx);
+String blockHash = getRecentBlockhash();
+tx.sign(blockHash, signer);
+
+// Get base64-encoded transaction
+String encodedTx = tx.base64EncodeToString();
+
+// Or sign and encode in one step
+String encoded = tx.signAndBase64Encode(blockHash, signer);
+```
+
+#### Multiple Instructions
+
+```java
+import java.util.List;
+
+// Create multiple instructions
+var computeBudgetIx = ComputeBudgetProgram.setComputeUnitLimit(200_000);
+var transferIx1 = SystemProgram.transfer(from, to1, amount1);
+var transferIx2 = SystemProgram.transfer(from, to2, amount2);
+
+// Create transaction with multiple instructions
+var instructions = List.of(
+    computeBudgetIx,
+    transferIx1,
+    transferIx2
+);
+
+var tx = Transaction.createTx(feePayer, instructions);
+tx.sign(blockHash, signer);
+```
+
+#### Versioned Transaction with Lookup Table
+
+```java
+// Load lookup table
+var lookupTable = AddressLookupTable.read(
+    lookupTableAddress,
+    lookupTableData
+);
+
+// Create versioned transaction
+var tx = Transaction.createTx(
+    feePayer,
+    instructions,
+    lookupTable
+);
+
+tx.sign(blockHash, signer);
+
+// Transaction version will be 0
+assert tx.version() == 0;
+```
+
+#### Multiple Signers
+
+```java
+import java.util.List;
+
+// Create signers
+var signer1 = Signer.createFromKeyPair(keyPair1);
+var signer2 = Signer.createFromKeyPair(keyPair2);
+var signer3 = Signer.createFromKeyPair(keyPair3);
+
+// Create transaction requiring multiple signatures
+var tx = Transaction.createTx(feePayer, instructions);
+
+// Sign with all required signers
+var signers = List.of(signer1, signer2, signer3);
+tx.sign(blockHash, signers);
+
+// Or sign and encode
+String encoded = tx.signAndBase64Encode(blockHash, signers);
+```
+
+#### Prepend Compute Budget
+
+```java
+// Create transaction
+var tx = Transaction.createTx(feePayer, instructions);
+
+// Prepend compute budget instruction
+var budgetIx = ComputeBudgetProgram.setComputeUnitLimit(300_000);
+var newTx = tx.prependIx(budgetIx);
+
+// Sign new transaction
+newTx.sign(blockHash, signer);
+```
+
+### Best Practices
+
+- Always check `exceedsSizeLimit()` before signing
+- Use lookup tables for transactions with many accounts
+- Set compute budget for complex programs
+- Cache block hash for batch transaction creation
+- Use versioned transactions (v0) for better efficiency

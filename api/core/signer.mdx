@@ -1,0 +1,318 @@
+---
+title: Signer API
+description: Key pair generation, management, and signing operations using Ed25519
+---
+
+## Signer Interface
+
+`software.sava.core.accounts.Signer`
+
+Provides Ed25519 key pair management and signing capabilities.
+
+### Constants
+
+```java
+int KEY_LENGTH = 32;
+```
+
+<ResponseField name="KEY_LENGTH" type="int">
+  Length of Ed25519 private key in bytes (32)
+</ResponseField>
+
+### Key Generation
+
+#### Generate Private Key
+
+```java
+static byte[] generatePrivateKeyBytes()
+```
+
+<ResponseField name="return" type="byte[]">
+  32-byte randomly generated private key
+</ResponseField>
+
+#### Generate Key Pair
+
+```java
+static byte[] generatePrivateKeyPairBytes()
+```
+
+<ResponseField name="return" type="byte[]">
+  64-byte array containing private key (bytes 0-31) and public key (bytes 32-63)
+</ResponseField>
+
+#### Create From Private Key
+
+```java
+static byte[] createKeyPairBytesFromPrivateKey(byte[] privateKey)
+```
+
+<ParamField path="privateKey" type="byte[]" required>
+  32-byte private key
+</ParamField>
+
+<ResponseField name="return" type="byte[]">
+  64-byte key pair array
+</ResponseField>
+
+### Factory Methods
+
+#### From Private Key
+
+```java
+static Signer createFromPrivateKey(byte[] privateKey)
+```
+
+<ParamField path="privateKey" type="byte[]" required>
+  32-byte private key (will be copied)
+</ParamField>
+
+<ResponseField name="return" type="Signer">
+  KeyPairSigner instance with generated public key
+</ResponseField>
+
+#### From Key Pair
+
+```java
+static Signer createFromKeyPair(byte[] keyPair)
+```
+
+<ParamField path="keyPair" type="byte[]" required>
+  64-byte array containing private key (0-31) and public key (32-63)
+</ParamField>
+
+<ResponseField name="return" type="Signer">
+  KeyPairSigner instance
+</ResponseField>
+
+```java
+static Signer createFromKeyPair(
+    byte[] publicKey,
+    byte[] privateKey
+)
+```
+
+<ParamField path="publicKey" type="byte[]" required>
+  32-byte public key
+</ParamField>
+
+<ParamField path="privateKey" type="byte[]" required>
+  32-byte private key
+</ParamField>
+
+```java
+static Signer createFromKeyPair(
+    PublicKey publicKey,
+    PrivateKey privateKey
+)
+```
+
+<ParamField path="publicKey" type="PublicKey" required>
+  Sava PublicKey instance
+</ParamField>
+
+<ParamField path="privateKey" type="PrivateKey" required>
+  Java security PrivateKey instance
+</ParamField>
+
+### Key Validation
+
+```java
+static void validateKeyPair(
+    byte[] privateKey,
+    byte[] expectedPublicKey
+)
+```
+
+<ParamField path="privateKey" type="byte[]" required>
+  Private key to validate
+</ParamField>
+
+<ParamField path="expectedPublicKey" type="byte[]" required>
+  Expected public key derived from private key
+</ParamField>
+
+Throws `IllegalStateException` if keys don't match or public key is invalid.
+
+```java
+static void validateKeyPair(byte[] keyPair)
+```
+
+<ParamField path="keyPair" type="byte[]" required>
+  64-byte key pair to validate
+</ParamField>
+
+### Instance Methods
+
+#### Access Keys
+
+```java
+PublicKey publicKey()
+```
+
+<ResponseField name="return" type="PublicKey">
+  Public key of this signer
+</ResponseField>
+
+```java
+PrivateKey privateKey()
+```
+
+<ResponseField name="return" type="PrivateKey">
+  Java security PrivateKey instance
+</ResponseField>
+
+#### Create Dedicated Signer
+
+```java
+Signer createDedicatedSigner()
+```
+
+<ResponseField name="return" type="Signer">
+  New signer instance with independent state for multi-threaded signing
+</ResponseField>
+
+#### Sign Messages
+
+```java
+int sign(
+    byte[] message,
+    int msgOffset,
+    int msgLen,
+    int outPos
+)
+```
+
+<ParamField path="message" type="byte[]" required>
+  Message bytes to sign
+</ParamField>
+
+<ParamField path="msgOffset" type="int" required>
+  Offset in message array
+</ParamField>
+
+<ParamField path="msgLen" type="int" required>
+  Length of message
+</ParamField>
+
+<ParamField path="outPos" type="int" required>
+  Position in message array to write signature
+</ParamField>
+
+<ResponseField name="return" type="int">
+  New position after signature (outPos + 64)
+</ResponseField>
+
+```java
+byte[] sign(byte[] message, int msgOffset, int msgLen)
+```
+
+<ResponseField name="return" type="byte[]">
+  64-byte Ed25519 signature
+</ResponseField>
+
+```java
+byte[] sign(byte[] message)
+```
+
+<ResponseField name="return" type="byte[]">
+  64-byte signature of entire message
+</ResponseField>
+
+### Example Usage
+
+```java
+import software.sava.core.accounts.Signer;
+import software.sava.core.accounts.PublicKey;
+
+// Generate new keypair
+var keyPair = Signer.generatePrivateKeyPairBytes();
+var signer = Signer.createFromKeyPair(keyPair);
+
+// Access public key
+PublicKey pubKey = signer.publicKey();
+System.out.println("Address: " + pubKey.toBase58());
+
+// Sign a message
+byte[] message = "Hello Solana".getBytes();
+byte[] signature = signer.sign(message);
+
+// Verify signature
+boolean valid = pubKey.verifySignature(message, signature);
+
+// Create from existing private key
+var existingSigner = Signer.createFromPrivateKey(privateKeyBytes);
+
+// Multi-threaded signing
+var dedicatedSigner = signer.createDedicatedSigner();
+// Use dedicatedSigner in another thread
+```
+
+## KeyPairSigner Implementation
+
+`software.sava.core.accounts.KeyPairSigner`
+
+Default implementation of the Signer interface.
+
+### Features
+
+- Ed25519 signature generation using BouncyCastle
+- Thread-safe signing operations
+- Secure key storage
+- Automatic public key derivation from private key
+
+### Signing Process
+
+1. Creates Ed25519 signer with private key
+2. Updates signer with message bytes
+3. Generates 64-byte signature
+4. Returns signature or writes to output array
+
+### Security Notes
+
+- Private keys are validated on creation
+- Key pairs are validated to match
+- Secure random number generation for key creation
+- Keys are copied to prevent external modification
+
+### Example: Transaction Signing
+
+```java
+import software.sava.core.accounts.Signer;
+import software.sava.core.tx.Transaction;
+
+// Create signer
+var signer = Signer.createFromKeyPair(keyPairBytes);
+
+// Create transaction
+var tx = Transaction.createTx(
+    signer.publicKey(),
+    instructions
+);
+
+// Sign transaction
+String blockHash = getRecentBlockhash();
+tx.sign(blockHash, signer);
+
+// Get base64-encoded signed transaction
+String signedTx = tx.base64EncodeToString();
+
+// Or sign and encode in one step
+String encoded = tx.signAndBase64Encode(blockHash, signer);
+```
+
+### Example: Multiple Signers
+
+```java
+import software.sava.core.accounts.Signer;
+import java.util.List;
+
+// Create multiple signers
+var signer1 = Signer.createFromKeyPair(keyPair1);
+var signer2 = Signer.createFromKeyPair(keyPair2);
+var signer3 = Signer.createFromKeyPair(keyPair3);
+
+// Sign transaction with multiple signers
+var signers = List.of(signer1, signer2, signer3);
+tx.sign(blockHash, signers);
+```

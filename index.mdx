@@ -1,97 +1,108 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Introduction
+description: A high-performance Java SDK for building on Solana
 ---
 
-## Setting up
+# Welcome to Sava
 
-Get your documentation site up and running in minutes.
+Sava is a high-performance Java SDK for building applications on Solana. Built with performance and developer experience in mind, Sava provides everything you need to interact with the Solana blockchain from your Java applications.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Ed25519 Cryptography" icon="key">
+    Native support for Ed25519 key generation, signing, and verification with both BouncyCastle and Java's native crypto APIs
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Encoding & Serialization" icon="code">
+    Built-in support for Base58, Base64, and Borsh encoding formats used throughout Solana
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Transaction Building" icon="file-invoice">
+    Intuitive APIs for creating, signing, and sending transactions with support for versioned transactions and lookup tables
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="RPC Clients" icon="network-wired">
+    Complete HTTP and WebSocket RPC clients with full Solana API coverage and type-safe response parsing
   </Card>
-</Columns>
+  <Card title="Token Support" icon="coins">
+    First-class support for SPL tokens including token accounts, mints, and token extensions
+  </Card>
+  <Card title="Type Safety" icon="shield-check">
+    Strongly-typed APIs with compile-time safety for account types, instructions, and RPC responses
+  </Card>
+</CardGroup>
 
-## Create beautiful pages
+## What Can You Build?
 
-Everything you need to create world-class documentation.
+With Sava, you can build a wide range of Solana applications:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+- **DeFi Applications**: Create trading bots, DEX integrators, and portfolio management tools
+- **NFT Platforms**: Build NFT marketplaces, minting platforms, and collection managers
+- **Blockchain Analytics**: Analyze on-chain data, track transactions, and monitor accounts
+- **Backend Services**: Build robust backend services that interact with Solana
+- **CLI Tools**: Create command-line tools for blockchain operations
 
-## Need inspiration?
+## Get Started
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get up and running with Sava in minutes
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Add Sava to your Gradle project
+  </Card>
+  <Card title="API Reference" icon="book" href="/api/core/overview">
+    Explore the complete API documentation
+  </Card>
+  <Card title="Examples" icon="code" href="/examples/overview">
+    Learn from real-world code examples
+  </Card>
+</CardGroup>
+
+## Key Features
+
+### Performance First
+
+Sava is designed for high-performance applications with:
+- Zero-copy deserialization where possible
+- Efficient memory usage
+- Async/CompletableFuture-based APIs
+- Optimized serialization routines
+
+### Production Ready
+
+Built for production use with:
+- Comprehensive test coverage
+- Type-safe APIs
+- Clear error handling
+- Full Solana RPC API coverage
+
+### Developer Friendly
+
+Enjoy a great developer experience with:
+- Intuitive, fluent APIs
+- Extensive documentation
+- Working code examples
+- Strong typing throughout
+
+## Why Java?
+
+Java remains one of the most popular programming languages for enterprise and backend development. Sava brings Solana's capabilities to the vast Java ecosystem, enabling:
+
+- Integration with existing Java/JVM infrastructure
+- Use of familiar Java tools and IDEs
+- Access to the rich Java library ecosystem
+- Deployment on battle-tested JVM platforms
+
+<Note>
+Sava requires Java 21 or later to take advantage of modern Java features and performance improvements.
+</Note>
+
+## Community
+
+Sava is open source and welcomes contributions. Visit the [GitHub repository](https://github.com/sava-software/sava) to:
+
+- Report issues
+- Contribute code
+- Request features
+- Join discussions
+
+## Next Steps
+
+Ready to start building? Check out the [Installation Guide](/installation) to add Sava to your project, or jump straight to the [Quickstart](/quickstart) to see Sava in action.

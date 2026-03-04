@@ -1,0 +1,694 @@
+---
+title: 'Response Types'
+description: 'Response data structures for accounts, transactions, blocks, and network state'
+---
+
+The RPC module provides strongly-typed response objects for all Solana JSON-RPC methods.
+
+## Common Response Types
+
+### Context
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `Context.java`
+
+Provides slot context for RPC responses.
+
+```java
+public record Context(long slot)
+```
+
+<ResponseField name="slot" type="long">
+  Slot at which the data was queried
+</ResponseField>
+
+Used in most RPC responses to indicate the slot context.
+
+## Account Responses
+
+### AccountInfo
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `AccountInfo.java:20`
+
+Generic account information with typed data.
+
+```java
+public record AccountInfo<T>(
+    PublicKey pubKey,
+    Context context,
+    boolean executable,
+    long lamports,
+    PublicKey owner,
+    BigInteger rentEpoch,
+    int space,
+    T data
+) implements DecimalIntegerAmount
+```
+
+<ResponseField name="pubKey" type="PublicKey">
+  Account public key
+</ResponseField>
+
+<ResponseField name="context" type="Context">
+  Slot context when data was fetched
+</ResponseField>
+
+<ResponseField name="executable" type="boolean">
+  Whether the account is executable (program)
+</ResponseField>
+
+<ResponseField name="lamports" type="long">
+  Account balance in lamports
+</ResponseField>
+
+<ResponseField name="owner" type="PublicKey">
+  Program that owns this account
+</ResponseField>
+
+<ResponseField name="rentEpoch" type="BigInteger">
+  Epoch at which rent is due
+</ResponseField>
+
+<ResponseField name="space" type="int">
+  Data size in bytes
+</ResponseField>
+
+<ResponseField name="data" type="T">
+  Account data (generic type based on factory function)
+</ResponseField>
+
+See `AccountInfo.java:20-27`.
+
+#### BYTES_IDENTITY
+
+Default factory for raw byte data.
+
+```java
+static BiFunction<PublicKey, byte[], byte[]> BYTES_IDENTITY
+```
+
+**Example**:
+```java
+// Get account as raw bytes
+var accountInfo = client.getAccountInfo(
+    publicKey,
+    AccountInfo.BYTES_IDENTITY
+).join();
+
+byte[] data = accountInfo.data();
+```
+
+See `AccountInfo.java:29`.
+
+### Lamports
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `Lamports.java`
+
+Balance response with context.
+
+```java
+public record Lamports(Context context, long lamports)
+```
+
+<ResponseField name="context" type="Context">
+  Slot context
+</ResponseField>
+
+<ResponseField name="lamports" type="long">
+  Account balance in lamports
+</ResponseField>
+
+**Example**:
+```java
+var balance = client.getBalance(publicKey).join();
+System.out.println("Balance: " + balance.lamports() + " lamports");
+System.out.println("At slot: " + balance.context().slot());
+```
+
+### AccountLamports
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `AccountLamports.java`
+
+Account balance with public key (used in `getLargestAccounts`).
+
+```java
+public record AccountLamports(PublicKey pubKey, long lamports)
+```
+
+## Transaction Responses
+
+### Tx
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `Tx.java:11`
+
+Full transaction information.
+
+```java
+public record Tx(
+    int slot,
+    OptionalLong blockTime,
+    TxMeta meta,
+    byte[] data,
+    int version
+)
+```
+
+<ResponseField name="slot" type="int">
+  Slot in which transaction was processed
+</ResponseField>
+
+<ResponseField name="blockTime" type="OptionalLong">
+  Estimated block time (Unix timestamp)
+</ResponseField>
+
+<ResponseField name="meta" type="TxMeta">
+  Transaction metadata including fees and status
+</ResponseField>
+
+<ResponseField name="data" type="byte[]">
+  Raw transaction data (base64 decoded)
+</ResponseField>
+
+<ResponseField name="version" type="int">
+  Transaction version (0 for versioned, negative for legacy)
+</ResponseField>
+
+See `Tx.java:11-15`.
+
+#### isLegacy()
+
+Check if transaction is legacy format.
+
+```java
+boolean isLegacy()
+```
+
+**Returns**: `true` if version < 0
+
+See `Tx.java:17-19`.
+
+### TxStatus
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `TxStatus.java:13`
+
+Transaction confirmation status.
+
+```java
+public record TxStatus(
+    Context context,
+    long slot,
+    OptionalInt confirmations,
+    TransactionError error,
+    Commitment confirmationStatus
+)
+```
+
+<ResponseField name="context" type="Context">
+  Slot context
+</ResponseField>
+
+<ResponseField name="slot" type="long">
+  Slot where transaction was processed
+</ResponseField>
+
+<ResponseField name="confirmations" type="OptionalInt">
+  Number of confirmations (empty if rooted)
+</ResponseField>
+
+<ResponseField name="error" type="TransactionError">
+  Error if transaction failed, null if successful
+</ResponseField>
+
+<ResponseField name="confirmationStatus" type="Commitment">
+  Confirmation level (PROCESSED, CONFIRMED, FINALIZED)
+</ResponseField>
+
+See `TxStatus.java:13-17`.
+
+**Example**:
+```java
+var statuses = client.getSignatureStatuses(List.of(txSig)).join();
+var status = statuses.get(txSig);
+
+if (status.error() == null) {
+    System.out.println("Success! Status: " + status.confirmationStatus());
+} else {
+    System.err.println("Failed: " + status.error());
+}
+```
+
+### TxSig
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `TxSig.java`
+
+Transaction signature with metadata.
+
+```java
+public record TxSig(
+    String signature,
+    long slot,
+    Long blockTime,
+    TransactionError err,
+    String memo,
+    Commitment confirmationStatus
+)
+```
+
+Returned by `getSignaturesForAddress()`.
+
+### TxResult
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `TxResult.java`
+
+WebSocket transaction result.
+
+```java
+public record TxResult(
+    Context context,
+    TransactionError error
+)
+```
+
+Used in WebSocket signature subscriptions.
+
+### TxLogs
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `TxLogs.java`
+
+Transaction logs from WebSocket subscription.
+
+```java
+public record TxLogs(
+    String signature,
+    TransactionError error,
+    List<String> logs
+)
+```
+
+## Block Responses
+
+### Block
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `Block.java:12`
+
+Complete block information.
+
+```java
+public record Block(
+    long blockHeight,
+    long blockTime,
+    String blockHash,
+    String previousBlockHash,
+    long parentSlot,
+    List<TxReward> rewards,
+    List<String> signatures,
+    List<BlockTx> transactions
+)
+```
+
+<ResponseField name="blockHeight" type="long">
+  Block height
+</ResponseField>
+
+<ResponseField name="blockTime" type="long">
+  Unix timestamp
+</ResponseField>
+
+<ResponseField name="blockHash" type="String">
+  Blockhash (base58)
+</ResponseField>
+
+<ResponseField name="previousBlockHash" type="String">
+  Previous block's hash
+</ResponseField>
+
+<ResponseField name="parentSlot" type="long">
+  Parent slot number
+</ResponseField>
+
+<ResponseField name="rewards" type="List<TxReward>">
+  Block rewards
+</ResponseField>
+
+<ResponseField name="signatures" type="List<String>">
+  Transaction signatures (if BlockTxDetails.signatures)
+</ResponseField>
+
+<ResponseField name="transactions" type="List<BlockTx>">
+  Transaction details (if BlockTxDetails.full)
+</ResponseField>
+
+See `Block.java:12-19`.
+
+### BlockHeight
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `BlockHeight.java`
+
+Current block height with context.
+
+```java
+public record BlockHeight(Context context, long blockHeight)
+```
+
+### LatestBlockHash
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `LatestBlockHash.java:8`
+
+Latest blockhash for transaction signing.
+
+```java
+public record LatestBlockHash(
+    Context context,
+    String blockHash,
+    long lastValidBlockHeight
+)
+```
+
+<ResponseField name="context" type="Context">
+  Slot context
+</ResponseField>
+
+<ResponseField name="blockHash" type="String">
+  Recent blockhash (base58)
+</ResponseField>
+
+<ResponseField name="lastValidBlockHeight" type="long">
+  Block height after which this blockhash is no longer valid
+</ResponseField>
+
+See `LatestBlockHash.java:8`.
+
+**Example**:
+```java
+var blockHash = client.getLatestBlockHash().join();
+
+var transaction = Transaction.builder()
+    .recentBlockHash(blockHash.blockHash())
+    .build();
+
+// Transaction valid until this block height
+long validUntil = blockHash.lastValidBlockHeight();
+```
+
+## Network State Responses
+
+### EpochInfo
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `EpochInfo.java`
+
+Current epoch information.
+
+```java
+public record EpochInfo(
+    long absoluteSlot,
+    long blockHeight,
+    long epoch,
+    long slotIndex,
+    long slotsInEpoch,
+    long transactionCount
+)
+```
+
+<ResponseField name="absoluteSlot" type="long">
+  Current absolute slot
+</ResponseField>
+
+<ResponseField name="blockHeight" type="long">
+  Current block height
+</ResponseField>
+
+<ResponseField name="epoch" type="long">
+  Current epoch number
+</ResponseField>
+
+<ResponseField name="slotIndex" type="long">
+  Slot within current epoch
+</ResponseField>
+
+<ResponseField name="slotsInEpoch" type="long">
+  Total slots in this epoch
+</ResponseField>
+
+<ResponseField name="transactionCount" type="long">
+  Total transactions processed
+</ResponseField>
+
+### NodeHealth
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `NodeHealth.java`
+
+Node health status.
+
+```java
+public record NodeHealth(String status)
+```
+
+**Example**:
+```java
+var health = client.getHealth().join();
+if ("ok".equals(health.status())) {
+    System.out.println("Node is healthy");
+}
+```
+
+### ClusterNode
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `ClusterNode.java`
+
+Cluster node information.
+
+```java
+public record ClusterNode(
+    PublicKey pubkey,
+    String gossip,
+    String tpu,
+    String rpc,
+    String version,
+    Long featureSet,
+    int shredVersion
+)
+```
+
+### Identity
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `Identity.java`
+
+Node identity.
+
+```java
+public record Identity(PublicKey identity)
+```
+
+## Token Responses
+
+### TokenAmount
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `TokenAmount.java`
+
+Token balance with decimals.
+
+```java
+public record TokenAmount(
+    Context context,
+    String amount,
+    int decimals,
+    String uiAmountString
+)
+```
+
+<ResponseField name="context" type="Context">
+  Slot context
+</ResponseField>
+
+<ResponseField name="amount" type="String">
+  Raw token amount (no decimals)
+</ResponseField>
+
+<ResponseField name="decimals" type="int">
+  Number of decimal places
+</ResponseField>
+
+<ResponseField name="uiAmountString" type="String">
+  UI-friendly amount with decimals
+</ResponseField>
+
+**Example**:
+```java
+var tokenBalance = client.getTokenAccountBalance(tokenAccount).join();
+System.out.println("Balance: " + tokenBalance.uiAmountString());
+System.out.println("Raw: " + tokenBalance.amount());
+System.out.println("Decimals: " + tokenBalance.decimals());
+```
+
+### AccountTokenAmount
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `AccountTokenAmount.java`
+
+Token account with balance.
+
+```java
+public record AccountTokenAmount(
+    PublicKey address,
+    String amount,
+    int decimals,
+    String uiAmountString
+)
+```
+
+Used by `getTokenLargestAccounts()`.
+
+## Performance Responses
+
+### PerfSample
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `PerfSample.java`
+
+Performance sample data.
+
+```java
+public record PerfSample(
+    long slot,
+    long numTransactions,
+    long numSlots,
+    long samplePeriodSecs
+)
+```
+
+### PrioritizationFee
+
+**Package**: `software.sava.rpc.json.http.response`
+
+**File**: `PrioritizationFee.java`
+
+Recent prioritization fee.
+
+```java
+public record PrioritizationFee(
+    long slot,
+    long prioritizationFee
+)
+```
+
+**Example**:
+```java
+var fees = client.getRecentPrioritizationFees().join();
+for (var fee : fees) {
+    System.out.println("Slot " + fee.slot() + ": " + fee.prioritizationFee());
+}
+```
+
+## Additional Response Types
+
+The module includes many more response types:
+
+- **Supply**: `Supply` - Total token supply information
+- **Inflation**: `InflationGovernor`, `InflationRate`, `InflationReward`
+- **Stake**: `StakeState`
+- **Block Production**: `BlockProduction`, `BlockCommitment`
+- **Slots**: `ProcessedSlot`, `HighestSnapshotSlot`
+- **Version**: `Version` - RPC API version
+- **Voting**: `VoteAccount`, `VoteAccounts`
+- **Fee**: `FeeForMessage`, `FeeCalculator`
+
+## Usage Patterns
+
+### Generic Account Deserialization
+
+```java
+public record MyAccount(PublicKey owner, long amount) {
+    static final BiFunction<PublicKey, byte[], MyAccount> FACTORY = 
+        (pubKey, data) -> {
+            // Deserialize data into MyAccount
+            var owner = PublicKey.readPubKey(data, 0);
+            var amount = ByteUtils.readLong(data, 32);
+            return new MyAccount(owner, amount);
+        };
+}
+
+// Use factory with getAccountInfo
+var accountInfo = client.getAccountInfo(
+    publicKey,
+    MyAccount.FACTORY
+).join();
+
+MyAccount myAccount = accountInfo.data();
+System.out.println("Owner: " + myAccount.owner());
+System.out.println("Amount: " + myAccount.amount());
+```
+
+### Handling Optional Values
+
+```java
+var tx = client.getTransaction(txSig).join();
+
+// Handle optional block time
+tx.blockTime().ifPresent(time -> {
+    System.out.println("Block time: " + Instant.ofEpochSecond(time));
+});
+
+// Handle transaction errors
+var status = client.getSignatureStatuses(List.of(txSig)).join().get(txSig);
+if (status.error() != null) {
+    System.err.println("Transaction failed: " + status.error());
+} else {
+    System.out.println("Transaction succeeded");
+}
+```
+
+### Working with Context
+
+```java
+var balance = client.getBalance(publicKey).join();
+
+System.out.println("Balance: " + balance.lamports());
+System.out.println("Queried at slot: " + balance.context().slot());
+
+// Compare contexts for consistency
+var account = client.getAccountInfo(publicKey).join();
+if (account.context().slot() == balance.context().slot()) {
+    System.out.println("Data from same slot");
+}
+```
+
+## See Also
+
+- [SolanaRpcClient](/api/rpc/client) - Client methods returning these types
+- [Request Types](/api/rpc/requests) - Request configuration
+- [WebSocket Client](/api/rpc/websocket-client) - Real-time response updates
