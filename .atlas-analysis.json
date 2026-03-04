@@ -1,0 +1,117 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Sava",
+  "projectDescription": "A high-performance Java SDK for building Solana blockchain applications",
+  "theme": "aspen",
+  "primaryColor": "#14F195",
+  "lightColor": "#9945FF",
+  "darkColor": "#00D18C",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/accounts",
+              "concepts/transactions",
+              "concepts/cryptography",
+              "concepts/encoding"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/working-with-accounts",
+              "guides/building-transactions",
+              "guides/signing-and-sending",
+              "guides/token-operations",
+              "guides/using-rpc-client"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/overview",
+              "examples/creating-keypairs",
+              "examples/token-accounts",
+              "examples/lookup-tables"
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "tools/vanity-address-generator"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core Module",
+            "pages": [
+              "api/core/overview",
+              "api/core/accounts",
+              "api/core/public-key",
+              "api/core/signer",
+              "api/core/pda",
+              "api/core/transactions",
+              "api/core/instructions",
+              "api/core/encoding",
+              "api/core/borsh",
+              "api/core/cryptography",
+              "api/core/tokens"
+            ]
+          },
+          {
+            "group": "RPC Module",
+            "pages": [
+              "api/rpc/overview",
+              "api/rpc/client",
+              "api/rpc/http-client",
+              "api/rpc/websocket-client",
+              "api/rpc/requests",
+              "api/rpc/responses",
+              "api/rpc/commitment-levels"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Ed25519 cryptography and signature verification",
+    "Base58 and Borsh serialization",
+    "Public key and PDA generation",
+    "Transaction building and signing",
+    "HTTP and WebSocket RPC clients",
+    "SPL Token and Token 2022 support",
+    "Address lookup tables",
+    "Vanity address generation"
+  ],
+  "publicApiSurface": [
+    "PublicKey",
+    "Signer",
+    "KeyPairSigner",
+    "ProgramDerivedAddress",
+    "Transaction",
+    "Instruction",
+    "SolanaRpcClient",
+    "Base58",
+    "Borsh",
+    "TokenAccount",
+    "Mint",
+    "AddressLookupTable"
+  ]
+}
