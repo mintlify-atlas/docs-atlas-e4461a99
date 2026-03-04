@@ -298,7 +298,7 @@ try {
 } catch (CompletionException e) {
     if (e.getCause() instanceof JsonRpcException rpcError) {
         System.err.println("RPC Error: " + rpcError.getMessage());
-        System.err.println("Error Code: " + rpcError.getErrorCode());
+        System.err.println("Error Code: " + rpcError.code());
     } else {
         throw e;
     }
